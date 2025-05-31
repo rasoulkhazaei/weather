@@ -65,7 +65,10 @@ export class PhenomenonsService {
     if (!phenomenon) {
       throw new NotFoundException('پدیده‌ای با این شناسه عددی وجود ندارد');
     }
-    if (UpdatePhenomenonDto.hasOwnProperty('phid2')) {
+    if ('phid1' in updatePhenomenonDto) {
+      throw new BadRequestException('phid1 قابل تغییر نیست');
+    }
+    if ('phid2' in updatePhenomenonDto) {
       throw new BadRequestException('phid2 قابل تغییر نیست');
     }
     Object.assign(phenomenon, updatePhenomenonDto);
