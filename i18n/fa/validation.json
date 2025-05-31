@@ -1,0 +1,4 @@
+{
+  "Max file size cant be more than value": "اندازه فایل نمیتواند بیش از {size} باشد",
+  "Must be after": "مقدار {property} باید بیشتر از {referenceProperty} باشد"
+}
