@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { exec } from 'child_process';
 import * as path from 'path';
-
+import { FileReaderService } from './file-reader.service';
 @Injectable()
 export class SynopService {
+  constructor(private readonly fileReaderService: FileReaderService) {}
   decodeSynop(synopCode: string): Promise<any> {
     if (!synopCode || synopCode === 'undefined') {
       return Promise.reject(
@@ -35,5 +36,14 @@ export class SynopService {
         }
       });
     });
+  }
+  async saveHavabinFileData() {
+    try {
+      const fileData = await this.fileReaderService.getLatestFileData();
+      console.log('File data received:', fileData);
+      // Process the file data as needed
+    } catch (error) {
+      console.error('Error retrieving file data:', error.message);
+    }
   }
 }

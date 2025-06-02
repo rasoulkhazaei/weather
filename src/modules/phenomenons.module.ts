@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PhenomenonsService } from '../services/phenomenons.service';
 import { PhenomenonsController } from '../controllers/phenomenons.controller';
-import { Phenomenon } from '../entities/phenomenon.entity';
+import { Phenomenons } from '../entities/phenomenons.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Phenomenon])],
+  imports: [TypeOrmModule.forFeature([Phenomenons])],
   controllers: [PhenomenonsController],
   providers: [PhenomenonsService],
 })

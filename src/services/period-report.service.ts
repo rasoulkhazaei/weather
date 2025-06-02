@@ -28,7 +28,7 @@ export class PeriodReportService {
 
   async startLoopedRecordData() {
     let i = 0;
-    while (i < 15000) {
+    while (i < 20) {
       await this.recordData();
       // await new Promise((resolve) => setTimeout(resolve, 1000));
       i++;

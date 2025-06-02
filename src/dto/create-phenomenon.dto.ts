@@ -1,6 +1,11 @@
 import { IsNotEmpty, IsNumber, IsString, Matches } from 'class-validator';
 
 export class CreatePhenomenonDto {
+  // id
+  @IsNotEmpty({ message: 'لطفا ایدی را وارد کنید' })
+  @IsNumber()
+  id: number;
+
   // phid1
   @IsNotEmpty({ message: 'لطفا phid1 را وارد نمایید' })
   @IsString()
@@ -11,8 +16,8 @@ export class CreatePhenomenonDto {
 
   // phid2
   @IsNotEmpty({ message: 'لطفا phid2 را وارد نمایید' })
-  @IsNumber({}, { message: 'phid2 باید به عدد وارد شود' })
-  phid2: number;
+  @IsString()
+  phid2: string;
 
   // description (in English and Numbers)
   @IsNotEmpty({ message: 'لطفا description را وارد نمایید' })

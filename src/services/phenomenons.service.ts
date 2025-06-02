@@ -7,17 +7,17 @@ import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CreatePhenomenonDto } from '../dto/create-phenomenon.dto';
 import { UpdatePhenomenonDto } from '../dto/update-phenomenon.dto';
-import { Phenomenon } from '../entities/phenomenon.entity';
+import { Phenomenons } from '../entities/phenomenons.entity';
 
 @Injectable()
 export class PhenomenonsService {
   constructor(
-    @InjectRepository(Phenomenon)
-    private readonly phenomenonRepository: Repository<Phenomenon>,
+    @InjectRepository(Phenomenons)
+    private readonly phenomenonRepository: Repository<Phenomenons>,
   ) {}
 
   // Create a new phenomenon
-  async create(createPhenomenonDto: CreatePhenomenonDto): Promise<Phenomenon> {
+  async create(createPhenomenonDto: CreatePhenomenonDto): Promise<Phenomenons> {
     const phenomenon = this.phenomenonRepository.create(createPhenomenonDto);
 
     // Condition to check exists by phid1
@@ -39,12 +39,12 @@ export class PhenomenonsService {
   }
 
   // Find all phenomenons
-  async findAll(): Promise<Phenomenon[]> {
+  async findAll(): Promise<Phenomenons[]> {
     return await this.phenomenonRepository.find();
   }
 
   // Find a phenomenon by phid2
-  async findOne(phid2: number): Promise<Phenomenon> {
+  async findOne(phid2: string): Promise<Phenomenons> {
     const phenomenon = await this.phenomenonRepository.findOne({
       where: { phid2: phid2 },
     });
@@ -56,9 +56,9 @@ export class PhenomenonsService {
 
   // Update a phenomenon by phid2
   async update(
-    phid2: number,
+    phid2: string,
     updatePhenomenonDto: UpdatePhenomenonDto,
-  ): Promise<Phenomenon> {
+  ): Promise<Phenomenons> {
     const phenomenon = await this.phenomenonRepository.findOne({
       where: { phid2: phid2 },
     });
@@ -75,7 +75,7 @@ export class PhenomenonsService {
     return await this.phenomenonRepository.save(phenomenon);
   }
   // Remove a phenomenon by id
-  async remove(phid2: number): Promise<Phenomenon> {
+  async remove(phid2: string): Promise<Phenomenons> {
     const phenomenon = await this.phenomenonRepository.findOne({
       where: { phid2: phid2 },
     });

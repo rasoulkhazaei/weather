@@ -21,7 +21,6 @@ export class PeriodReportController {
   @Get('generate-data')
   startGenerateData() {
     this.periodReportService.startLoopedRecordData();
-    return { message: 'Data generation started' };
   }
 }
 

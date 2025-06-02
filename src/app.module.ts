@@ -11,6 +11,7 @@ import { ReportModule } from './modules/report.module';
 import { StationsModule } from './modules/station.module';
 import { SynopModule } from './modules/synop.module';
 import { PhenomenonsModule } from './modules/phenomenons.module';
+import { FileReaderModule } from './modules/file-reader.module';
 
 @Global()
 @Module({
@@ -24,6 +25,7 @@ import { PhenomenonsModule } from './modules/phenomenons.module';
     StationsModule,
     SynopModule,
     PhenomenonsModule,
+    FileReaderModule,
   ],
   providers: [
     {

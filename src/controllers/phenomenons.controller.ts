@@ -27,7 +27,7 @@ export class PhenomenonsController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.phenomenonsService.findOne(+id);
+    return this.phenomenonsService.findOne(id);
   }
 
   @Patch(':id')
@@ -35,11 +35,11 @@ export class PhenomenonsController {
     @Param('id') id: string,
     @Body() updatePhenomenonDto: UpdatePhenomenonDto,
   ) {
-    return this.phenomenonsService.update(+id, updatePhenomenonDto);
+    return this.phenomenonsService.update(id, updatePhenomenonDto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.phenomenonsService.remove(+id);
+    return this.phenomenonsService.remove(id);
   }
 }
