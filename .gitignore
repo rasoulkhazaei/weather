@@ -2,7 +2,7 @@
 /dist
 /node_modules
 /build
-
+/havabin
 # Logs
 logs
 *.log

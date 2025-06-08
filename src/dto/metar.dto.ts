@@ -17,9 +17,9 @@ export class MetarDto {
   @ApiProperty() flightCategory: string;
   @ApiProperty({ type: [Object], nullable: true }) phenomenons: any[];
   @ApiProperty({ type: [Object] }) clouds: any[];
-  @ApiProperty({ nullable: true }) maintext: string;
   @ApiProperty({ nullable: true }) icon: string;
   @ApiProperty({ nullable: true }) ceiling: any;
   @ApiProperty({ nullable: true }) rawText: string;
   @ApiProperty() isCAVOK: boolean;
+  @ApiProperty() isCenter: boolean;
 }

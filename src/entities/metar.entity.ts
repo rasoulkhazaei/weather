@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 
 @Entity('metar')
@@ -7,92 +7,83 @@ export class Metar {
   @ApiProperty()
   id: number;
 
-  @Index()
-  @Column()
+  @Column({ name: 'station_id' })
   @ApiProperty()
   stationId: string;
 
-  @Column('geometry', {
-    spatialFeatureType: 'Point',
-    srid: 4326,
-    nullable: true,
-  })
+  @Column({ name: 'raw_text' })
   @ApiProperty()
-  geom: any;
+  rawText: string;
 
-  @Index()
-  @Column()
+  @Column({ name: 'report_time' })
   @ApiProperty()
   reportTime: Date;
 
-  // Temperature
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  temperatureC: number | null;
+  @Column({ name: 'phenomenons', type: 'jsonb', default: '[]' })
+  @ApiProperty({ type: String })
+  phenomenons: string;
 
-  // Dew Point
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  dewPointC: number | null;
+  @Column({ name: 'clouds', type: 'jsonb', default: '[]' })
+  @ApiProperty({ type: String })
+  clouds: string;
 
-  // Humidity
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  humidity: number | null;
+  @Column({ name: 'is_center', default: false })
+  @ApiProperty()
+  isCenter: boolean;
 
-  // Wind Data
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  windDirection: number | null;
-
-  @Column('double precision', { nullable: true })
-  @ApiProperty({ nullable: true })
-  windspeed: number | null;
-
-  // Visibility
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  visibilityMeters: number | null;
-
-  // Barometer (Pressure)
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  pressure: number | null;
-
-  // Flight Category
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  flightCategory: string | null;
-
-  // CAVOK
-  @Index()
-  @Column({ default: false })
+  @Column({ name: 'is_cavok', default: false })
   @ApiProperty()
   isCAVOK: boolean;
 
-  // Phenomena and Clouds as JSON
-  @Index()
-  @Column('text', { default: '[]' })
-  @ApiProperty({ type: String, nullable: true })
-  phenomenons: string | any[];
+  @Column({ name: 'station_name_farsi', default: 'unknown' })
+  @ApiProperty()
+  stationnamefarsi: string;
 
-  @Index()
-  @Column('text', { default: '[]' })
-  @ApiProperty({ type: String })
-  clouds: string | any[];
+  @Column({ name: 'icon', default: 'clear-day' })
+  @ApiProperty()
+  icon: string;
 
-  // Raw Text
-  @Column('text')
+  @Column({ name: 'tafor', type: 'text', default: 'unknown' })
+  @ApiProperty()
+  tafor: string;
+
+  @Column({ name: 'geom', type: 'text', nullable: true, default: 'NO DATA' })
   @ApiProperty({ nullable: true })
-  rawText: string | null;
+  geom: string;
 
-  // Main Text
-  @Column('text', { nullable: true })
+  @Column({ name: 'temperature', type: 'float', nullable: true })
   @ApiProperty({ nullable: true })
-  maintext: string | null;
+  temperature: number;
 
-  // Icon
-  @Column({ nullable: true })
+  @Column({ name: 'dewpoint', type: 'float', nullable: true })
   @ApiProperty({ nullable: true })
-  icon: string | null;
+  dewpoint: number;
+
+  @Column({ name: 'wind_direction', type: 'int', nullable: true })
+  @ApiProperty({ nullable: true })
+  windDirection: number;
+
+  @Column({ name: 'wind_speed', type: 'int', nullable: true })
+  @ApiProperty({ nullable: true })
+  windSpeed: number;
+
+  @Column({ name: 'wind_gust', type: 'int', nullable: true })
+  @ApiProperty({ nullable: true })
+  windGust: number;
+
+  @Column({ name: 'visibility', type: 'int', nullable: true })
+  @ApiProperty({ nullable: true })
+  visibility: number;
+
+  @Column({ name: 'pressure', type: 'float', nullable: true })
+  @ApiProperty({ nullable: true })
+  pressure: number;
+
+  @CreateDateColumn({ name: 'created_at' })
+  @ApiProperty()
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  @ApiProperty()
+  updatedAt: Date;
 }

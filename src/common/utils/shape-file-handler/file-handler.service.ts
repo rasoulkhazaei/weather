@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import { extname, join } from 'path';
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
+import { Multer } from 'multer';
 
 @Injectable()
 export class FileHandlerService {
