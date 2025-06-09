@@ -1,0 +1,15 @@
+{
+  "issue_forward_description": "خبر با شناسه {key} در تاریخ {datetime} {assignee_type}، توسط {user_info} به شما ارجاع داده شده است",
+  "issue_backward_description": "خبر با شناسه {key} در تاریخ {datetime} {assignee_type}، توسط {user_info} به شما عودت داده شده است",
+  "issue_edit_description": "خبر با شناسه {key} در تاریخ {datetime}، توسط {user_info} ویرایش شد",
+  "issue_archive_description": "خبر با شناسه {key} در تاریخ {datetime} توسط {user_info} آرشیو شد",
+  "issue_delete_description": "خبر با شناسه {key} در تاریخ {datetime} توسط {user_info} حذف شد",
+  "sender_first_follow_up_description": "دستور با شناسه {key} نیازمند پیگیری اول است",
+  "sender_second_follow_up_description": "دستور با شناسه {key} نیازمند پیگیری دوم است",
+  "sender_phone_follow_up_description": "دستور با شناسه {key} نیازمند پیگیری تلفنی است",
+  "receiver_first_follow_up_description": "دستور ابلاغ شده با شناسه {key} به پایان مهلت زمانی خود نزدیک است، لطفا سریعا اقدام مربوطه را ثبت نمایید",
+  "receiver_second_follow_up_description": "دستور ابلاغ شده با شناسه {key} به پایان مهلت زمانی خود نزدیک است، لطفا سریعا اقدام مربوطه را ثبت نمایید",
+  "receiver_phone_follow_up_description": "دستور ابلاغ شده با شناسه {key} به پایان مهلت زمانی خود نزدیک است، لطفا سریعا اقدام مربوطه را ثبت نمایید",
+  "bulletin_publish_description": "بولتن با شماره {key} در تاریخ {datetime} توسط {user_info} انتشار یافت",
+  "bulletin_no_issue_description": "بولتن با شماره {key} در تاریخ {datetime} به دلیل عدم احصای خبر مرتبط منتشر نشد"
+}
