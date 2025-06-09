@@ -34,7 +34,7 @@ export class MetarService {
     this.parseAndSaveAllMetars();
   }
 
-  @Cron(CronExpression.EVERY_HOUR)
+  @Cron(CronExpression.EVERY_10_MINUTES)
   async checkForNewMetars() {
     console.log('Checking for new METAR files...');
     const metarsFolderPath = path.resolve(__dirname, '../../havabin/met');

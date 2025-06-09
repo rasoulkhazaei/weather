@@ -4,6 +4,7 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { HttpExceptionFilter } from './common/exceptions/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { MetarModule } from './modules/metar.module';
+import { GeojsonModule } from './modules/geojson.module';
 import { PeriodReportModule } from './modules/period-report.module';
 import { RegionsModule } from './modules/regions.module';
 import { ReportModule } from './modules/report.module';
@@ -17,6 +18,7 @@ import { FileReaderModule } from './modules/file-reader.module';
   imports: [
     BootstrapModule,
     MetarModule,
+    GeojsonModule,
     PeriodReportModule,
     RegionsModule,
     ReportModule,
