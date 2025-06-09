@@ -173,12 +173,12 @@ export class MetarService {
         isCenter: false,
         isCAVOK: parsedMetar.cavok || false,
         temperature: parsedMetar.temperature || null,
-        dewpoint: parsedMetar.dewPoint || null,
+        dewpoint: parsedMetar.dewPoint === 0 ? 0 : parsedMetar.dewPoint || null,
         windDirection: parsedMetar.wind?.degrees || null,
         windSpeed: parsedMetar.wind?.speed || null,
         windGust: parsedMetar.wind?.gust || null,
         visibility: parsedMetar.visibility?.value || null,
-        pressure: parsedMetar.altimeter?.value || null,
+        pressure: parsedMetar.altimeter ? (parsedMetar.altimeter.value > 1000 ? parsedMetar.altimeter.value / 33.8639 : parsedMetar.altimeter.value) : null,
         tafor: 'NO DATA'
       };
 
@@ -211,26 +211,63 @@ export class MetarService {
         metar.stationnamefarsi = 'unknown';
       }
 
-      // Parse clouds
-      if (parsedMetar.clouds?.length) {
+      // Parse phenomena first - phenomena icons take precedence
+      if (parsedMetar.weatherConditions?.length) {
+        const phenomenons = [];
+        for (const condition of parsedMetar.weatherConditions) {
+          for (const phenomenon of condition.phenomenons) {
+            const phenomenonData = await this.metarRepository.query(`
+              SELECT phid1 as id, description, description_farsi as descriptionFarsi, icon
+              FROM phenomenons
+              WHERE phid1 = $1
+            `, [phenomenon]);
+
+            if (phenomenonData?.length) {
+              phenomenons.push(phenomenonData[0]);
+              // Set icon from the first phenomenon found
+              metar.icon = phenomenonData[0].icon;
+            }
+          }
+        }
+        if (phenomenons.length) {
+          metar.phenomenons = JSON.stringify(phenomenons);
+        }
+      }
+
+      // Only set cloud-based icon if no phenomena icon was set
+      if (!metar.icon && parsedMetar.clouds?.length) {
         const cloudData: CloudData[] = parsedMetar.clouds.map(cloud => ({
-          type: cloud.type || '',
+          type: cloud.quantity || '',
           height: cloud.height || 0
         }));
         metar.clouds = JSON.stringify(cloudData);
-      } else {
+
+        // Set icon based on cloud coverage
+        const cloudCover = cloudData[0].type;
+        if (cloudCover === 'FEW') {
+          metar.icon = 'cloudy-1-day';
+        } else if (cloudCover === 'SCT') {
+          metar.icon = 'cloudy-2-day';
+        } else if (cloudCover === 'BKN' || cloudCover === 'OVC') {
+          metar.icon = 'cloudy-3-day';
+        } else {
+          metar.icon = 'clear-day';
+        }
+      } else if (!metar.icon) {
         metar.clouds = '[]';
+        metar.icon = 'clear-day';
       }
 
-      // Parse phenomena
-      if (parsedMetar.weatherConditions?.length) {
-        const phenomenaData: PhenomenonData[] = parsedMetar.weatherConditions.map(condition => ({
-          type: (condition.phenomenons && condition.phenomenons[0]) ? condition.phenomenons[0] : '',
-          intensity: condition.intensity || ''
-        }));
-        metar.phenomenons = JSON.stringify(phenomenaData);
+      if (parsedMetar.wind) {
+        metar.windDirection = parsedMetar.wind.degrees;
+        metar.windSpeed = parsedMetar.wind.speed;
+      } else if (line.includes('00000KT')) {
+        // Handle calm winds explicitly
+        metar.windDirection = 0;
+        metar.windSpeed = 0;
       } else {
-        metar.phenomenons = '[]';
+        metar.windDirection = null;
+        metar.windSpeed = null;
       }
 
       return metar;
@@ -255,11 +292,6 @@ export class MetarService {
       } catch (e) {
         metar.clouds = '[]';
       }
-    }
-
-    // Convert pressure back to decimal for display
-    if (metar.pressure !== null) {
-      metar.pressure = Number((metar.pressure / 100).toFixed(2));
     }
 
     return metar;

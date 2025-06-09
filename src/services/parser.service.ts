@@ -219,10 +219,12 @@ export class ParserService {
 
       if (parsedMetar.altimeter) {
         const value = parsedMetar.altimeter.value;
+        // If value is greater than 1000, it's in hPa, convert to inHg
+        // If value is less than 1000, it's already in inHg
         const pressureInHg = value > 1000 ? value / 33.8639 : value;
-        metar.pressure = Math.round(pressureInHg * 100); // Store as integer (multiply by 100 to preserve 2 decimal places)
+        metar.pressure = pressureInHg;
       } else {
-        metar.pressure = 0;
+        metar.pressure = null;
       }
 
       if (parsedMetar.clouds?.length) {
@@ -292,7 +294,7 @@ export class ParserService {
 
     // Convert pressure back to decimal for display
     if (metar.pressure !== null) {
-      metar.pressure = Number((metar.pressure / 100).toFixed(2));
+      metar.pressure = Number((metar.pressure).toFixed(2));
     }
 
     return metar;

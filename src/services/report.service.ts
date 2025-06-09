@@ -26,12 +26,6 @@ export class ReportService {
         metar.clouds = '[]';
       }
     }
-
-    // Convert pressure back to decimal for display
-    if (metar.pressure !== null) {
-      metar.pressure = Number((metar.pressure / 100).toFixed(2));
-    }
-
     return metar;
   }
 
