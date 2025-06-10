@@ -32,6 +32,52 @@ export class WarningService {
         }
     }
 
+    private parseStations(overLines: string[]): string {
+        // Get only the last OVER line
+        const lastOverLine = overLines[overLines.length - 1];
+        
+        // Split the line by "OVER" to get all OVER statements
+        const parts = lastOverLine.split('OVER');
+        // Skip the first part (before any OVER)
+        const stationsPart = parts.slice(1)[0].trim();
+        
+        // Split by commas and handle "AND" cases
+        const allStations = stationsPart.split(',').flatMap(stationPart => {
+            // If the part contains "AND", split it and take both parts
+            if (stationPart.includes('AND')) {
+                return stationPart.split('AND').map(p => p.trim());
+            }
+            return stationPart.trim();
+        });
+
+        // Filter out empty strings and "AND", remove = signs, and remove duplicates
+        const uniqueStations = [...new Set(allStations
+            .filter(station => station && station !== 'AND')
+            .map(station => station.replace('=', '').trim()))];
+
+        // Join all stations with commas
+        return uniqueStations.join(',');
+    }
+
+    private parseValidTime(validLine: string, reportDate: Date): Date {
+        // Extract the time part after "VALID" (format: DDhhmm)
+        const timeMatch = validLine.match(/VALID\s+\d{6}\/(\d{6})/);
+        if (!timeMatch) return reportDate;
+
+        const timeCode = timeMatch[1];
+        const day = timeCode.substring(0, 2);
+        const hour = timeCode.substring(2, 4);
+        const minute = timeCode.substring(4, 6);
+
+        // Use the year and month from the report date
+        const validTime = new Date(reportDate);
+        validTime.setDate(parseInt(day));
+        validTime.setHours(parseInt(hour));
+        validTime.setMinutes(parseInt(minute));
+
+        return validTime;
+    }
+
     async parseAndSaveAllWarnings(): Promise<Warning[]> {
         const warnings: Warning[] = [];
 
@@ -63,9 +109,6 @@ export class WarningService {
                             continue;
                         }
 
-                        // Extract station ID (the text before "WARNING")
-                        const stationId = warningLine.split('WARNING')[0].trim();
-
                         // Extract time from the warning line (format: DDhhmm)
                         const timeMatch = warningLine.match(/\d{6}/);
                         if (!timeMatch) {
@@ -89,6 +132,17 @@ export class WarningService {
                             parseInt(minute)
                         );
 
+                        // Find all OVER lines to get stations
+                        const overLines = lines.filter(line => line.includes('OVER'));
+                        if (overLines.length === 0) continue;
+
+                        const stations = this.parseStations(overLines);
+                        if (!stations) continue;
+
+                        // Find the VALID line to get valid time
+                        const validLine = lines.find(line => line.includes('VALID'));
+                        const validTime = validLine ? this.parseValidTime(validLine, reportTime) : reportTime;
+
                         // Get only the warning content (from WARNING line to =)
                         const warningStartIndex = lines.findIndex(line => line.includes('WARNING'));
                         const warningEndIndex = lines.findIndex(line => line.endsWith('='));
@@ -99,10 +153,12 @@ export class WarningService {
 
                         const warningContent = lines.slice(warningStartIndex, warningEndIndex + 1).join('\n');
 
+                        // Create a single warning with all stations
                         const warning = this.warningRepository.create({
                             reportTime,
-                            stationId: stationId,
+                            stations,
                             rawText: warningContent,
+                            validTime
                         });
 
                         warnings.push(warning);
@@ -124,7 +180,7 @@ export class WarningService {
 
     async getLatestWarning(stationId: string): Promise<Warning | null> {
         return this.warningRepository.findOne({
-            where: { stationId: stationId },
+            where: { stations: stationId },
             order: { reportTime: 'DESC' },
         });
     }

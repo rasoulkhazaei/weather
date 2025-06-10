@@ -58,17 +58,17 @@ export class TaforService {
 
                         // Skip the header line (FTIR31 OIII 100500)
                         const tafLines = lines.filter(line => line.startsWith('TAF'));
-                        
+
                         for (const tafLine of tafLines) {
                             // Extract time from the TAF line (format: DDhhmmZ)
                             const timeMatch = tafLine.match(/(\d{6})Z/);
                             if (!timeMatch) continue;
-
+                            
                             const timeCode = timeMatch[1];
                             const day = timeCode.substring(0, 2);
                             const hour = timeCode.substring(2, 4);
                             const minute = timeCode.substring(4, 6);
-
+                            
                             // Get year and month from the file name (format: YYMMDDHH)
                             const year = '20' + file.substring(0, 2);
                             const month = file.substring(2, 4);
@@ -93,7 +93,7 @@ export class TaforService {
                             if (reportEndIndex === -1) continue;
 
                             const report = lines.slice(reportStartIndex, reportEndIndex + 1).join('\n');
-
+                            
                             const tafor = new Tafor();
                             tafor.stationId = stationId;
                             tafor.reportTime = reportDate;

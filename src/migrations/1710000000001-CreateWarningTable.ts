@@ -9,7 +9,9 @@ export class CreateWarningTable1710000000001 implements MigrationInterface {
             (
                 "reportTime" timestamp without time zone NOT NULL,
                 rawtext text COLLATE pg_catalog."default" NOT NULL,
-                stationid varchar NOT NULL
+                stations varchar NOT NULL,
+                "validTime" timestamp without time zone NOT NULL,
+                CONSTRAINT "PK_warning" PRIMARY KEY ("reportTime", stations)
             )
             TABLESPACE pg_default;
         `);

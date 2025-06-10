@@ -1,14 +1,14 @@
 import { RaforService } from '../services/rafor.service';
 import { Rafor } from '../entities/rafor.entity';
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Post } from '@nestjs/common';
 
 @Controller('rafor')
 export class RaforController {
     constructor(private readonly raforService: RaforService) {}
 
-    @Get('parse')
-    async parseAndSaveAllRafors(): Promise<Rafor[]> {
-        return await this.raforService.parseAndSaveAllRafors();
+    @Post('parse')
+    async parseRafors(): Promise<Rafor[]> {
+        return this.raforService.parseAndSaveAllRafors();
     }
 
     @Get('latest/:regionId')
