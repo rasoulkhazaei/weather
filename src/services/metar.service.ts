@@ -14,11 +14,6 @@ interface CloudData {
   height: number;
 }
 
-interface PhenomenonData {
-  type: string;
-  intensity: string;
-}
-
 @Injectable()
 export class MetarService {
   private tafReports: Map<string, { timestamp: number, content: string }[]> = new Map();
@@ -250,7 +245,7 @@ export class MetarService {
           metar.icon = 'cloudy-2-day';
         } else if (cloudCover === 'BKN' || cloudCover === 'OVC') {
           metar.icon = 'cloudy-3-day';
-        } else {
+      } else {
           metar.icon = 'clear-day';
         }
       } else if (!metar.icon) {

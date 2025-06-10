@@ -161,9 +161,15 @@ export class ParserService {
 
       try {
         const station = await this.metarRepository.query(`
-          SELECT geom, iscenter, stationnamefarsi
+          SELECT 
+            CASE 
+              WHEN ST_X(geom) = -999 AND ST_Y(geom) = -999 THEN 'NO DATA'
+              ELSE encode(ST_AsEWKB(geom), 'hex')
+            END as geom,
+            is_center,
+            station_name_farsi
           FROM station
-          WHERE stationid = $1
+          WHERE station_id = $1
         `, [metar.stationId]);
 
         if (station?.length) {
@@ -184,8 +190,8 @@ export class ParserService {
           } else {
             metar.geom = 'NO DATA';
           }
-          metar.isCenter = station[0].iscenter || false;
-          metar.stationnamefarsi = station[0].stationnamefarsi;
+          metar.isCenter = station[0].is_center || false;
+          metar.stationnamefarsi = station[0].station_name_farsi;
         } else {
           metar.geom = 'NO DATA';
           metar.isCenter = false;

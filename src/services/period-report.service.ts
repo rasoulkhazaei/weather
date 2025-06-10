@@ -16,6 +16,7 @@ export class PeriodReportService {
   async find(stationId: string, start: string, stop: string) {
     const data = this.preiodReportReopsitory.find({
       where: {
+        
         stationId: ILike(stationId),
         reportTime: Between(start, stop),
       },

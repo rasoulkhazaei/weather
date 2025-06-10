@@ -12,6 +12,10 @@ import { StationsModule } from './modules/station.module';
 import { SynopModule } from './modules/synop.module';
 import { PhenomenonsModule } from './modules/phenomenons.module';
 import { FileReaderModule } from './modules/file-reader.module';
+import { TaforModule } from './modules/tafor.module';
+import { WarningModule } from './modules/warning.module';
+import { RaforModule } from './modules/rafor.module';
+import { OtherDataModule } from './modules/otherdata.module';
 
 @Global()
 @Module({
@@ -26,6 +30,10 @@ import { FileReaderModule } from './modules/file-reader.module';
     SynopModule,
     PhenomenonsModule,
     FileReaderModule,
+    TaforModule,
+    WarningModule,
+    RaforModule,
+    OtherDataModule,
   ],
   providers: [
     {
