@@ -24,4 +24,10 @@ export class ReportService {
     }
     return metars;
   }
+
+  // Get Column List
+  async getAllColumnsList(): Promise<string[]> {
+    const metadata = this.metarRepository.metadata;
+    return metadata.columns.map((column) => column.propertyName);
+  }
 }

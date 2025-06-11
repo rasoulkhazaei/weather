@@ -1,8 +1,11 @@
 import { Global, Module } from '@nestjs/common';
 import { BootstrapModule } from './bootstrap/bootstrap.module';
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import {
+  APP_FILTER,
+  // APP_INTERCEPTOR
+} from '@nestjs/core';
 import { HttpExceptionFilter } from './common/exceptions/http-exception.filter';
-import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+// import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { MetarModule } from './modules/metar.module';
 import { GeojsonModule } from './modules/geojson.module';
 import { PeriodReportModule } from './modules/period-report.module';
@@ -32,10 +35,10 @@ import { FileReaderModule } from './modules/file-reader.module';
       provide: APP_FILTER,
       useClass: HttpExceptionFilter,
     },
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: LoggingInterceptor,
-    },
+    // {
+    //   provide: APP_INTERCEPTOR,
+    //   useClass: LoggingInterceptor,
+    // },
   ],
   exports: [BootstrapModule],
 })
