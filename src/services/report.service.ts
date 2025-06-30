@@ -30,4 +30,35 @@ export class ReportService {
     const metadata = this.metarRepository.metadata;
     return metadata.columns.map((column) => column.propertyName);
   }
+
+  // Get Column(s) Data by Column Name(s)
+  async getColumnDataByName(columnNames: string[]): Promise<any[]> {
+    if (!columnNames || columnNames.length === 0) {
+      throw new NotFoundException(`نام ستون‌ مشخص نشده است!`);
+    }
+
+    const columns = await this.getAllColumnsList();
+    const invalidColumns = columnNames.filter(
+      (name) => !columns.includes(name),
+    );
+
+    if (invalidColumns.length > 0) {
+      throw new NotFoundException(
+        `ستون‌های نامعتبر: ${invalidColumns.join(', ')}`,
+      );
+    }
+
+    // Convert array of column names to an object with boolean values
+    const selectObject = columnNames.reduce(
+      (acc, columnName) => {
+        acc[columnName] = true;
+        return acc;
+      },
+      {} as Record<string, boolean>,
+    );
+
+    return this.metarRepository.find({
+      select: selectObject,
+    });
+  }
 }
