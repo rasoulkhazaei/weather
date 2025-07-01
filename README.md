@@ -1,14 +1,14 @@
 # Weather
 ## Description
  ### Endpoints (Groups)
+- Geojson
 - Station
 - Region
-- Metar
-- Synop-Decode
 - Phenomenons
+- Metar (Decode)
+- Synop (Decode)
 - Metar-Reports
 - Synop-Reports
-- Geojson
 ##
 ### Sub-Endpoints + Descriptions
 - ### Geojson
