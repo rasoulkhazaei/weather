@@ -60,7 +60,7 @@
 ```
 - ### Synop-Reports
 ```bash
-/api/synop/report #GET : Get Latest Data for Metar table (Realtime data)
+/api/synop/report #GET : Get Latest Data for Synop table (Realtime data)
 /api/synop/{stationId} #GET : Read all data for inputed station
 /api/synop/columns-name #GET : Read all Columns names
 /api/synop/columns-data #POST : Read all data from inputed column(s)
