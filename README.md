@@ -1,3 +1,75 @@
+# Weather
+## Description
+ ### Endpoints (Groups)
+- Station
+- Region
+- Metar
+- Synop-Decode
+- Phenomenons
+- Metar-Reports
+- Synop-Reports
+- Geojson
+##
+### Sub-Endpoints + Descriptions
+- ### Geojson
+```bash
+/api/geojson #POST : uploading Geojson file to use in Creating a new Region
+```
+- ### Station
+```bash
+/api/stations #POST : Create a new Station
+/api/stations #GET : Read all Stations
+/api/stations/{stationno} #GET : Read a Station by it's ID
+/api/stations/{stationno} #PATCH : Edit a Station by it's ID
+/api/stations/{stationno} #Delete : Delete a Station by it's ID
+
+```
+- ### Region
+```bash
+/api/regions #POST : Create a new Region
+/api/regions #GET : Read all Regions
+/api/regions/{region_id} #GET : Get a Region by it's ID
+/api/regions/{region_id} #PATCH : Edit a Region by it's ID
+/api/regions/{region_id} #DELETE : Delete a Region by it's ID
+```
+- ### Phenomenons
+```bash
+/api/phenomenons #POST : Create a Phenomenon
+/api/phenomenons #GET : Read all Phenomenons
+/api/phenomenons #GET : Read a Phenomenon by it's ID
+/api/phenomenons #PATCH : Edit a Phenomenon by it's ID
+/api/phenomenons #DELETE : Delete a Phenomenon by it's ID
+```
+- ### Metar (Decode)
+```bash
+/api/metars/parser #GET : Decoding Metar Data
+```
+
+- ### Synop (Decode)
+```bash
+/api/synop/decode #POST : Decoding Synop Data
+```
+- ### Metar-Reports
+```bash
+/api/metar/report #GET : Get Latest Data for Metar table (Realtime data)
+/api/metar/{stationId} #GET : Read all data for inputed station
+/api/metar/columns-name #GET : Read all Columns names
+/api/metar/columns-data #POST : Read all data from inputed column(s)
+# /api/metar/log : Comming soon
+
+```
+- ### Synop-Reports
+```bash
+/api/synop/report #GET : Get Latest Data for Metar table (Realtime data)
+/api/synop/{stationId} #GET : Read all data for inputed station
+/api/synop/columns-name #GET : Read all Columns names
+/api/synop/columns-data #POST : Read all data from inputed column(s)
+# /api/synop/log : Comming soon
+```
+
+
+
+##
 ## Project setup
 
 ```bash

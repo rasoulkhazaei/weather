@@ -8,13 +8,14 @@ import { HttpExceptionFilter } from './common/exceptions/http-exception.filter';
 // import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { MetarModule } from './modules/metar.module';
 import { GeojsonModule } from './modules/geojson.module';
-import { PeriodReportModule } from './modules/period-report.module';
+// import { PeriodReportModule } from './modules/period-report.module';
 import { RegionsModule } from './modules/regions.module';
-import { ReportModule } from './modules/report.module';
+import { MetarReportModule } from './modules/metar.report.module';
 import { StationsModule } from './modules/station.module';
 import { SynopModule } from './modules/synop.module';
 import { PhenomenonsModule } from './modules/phenomenons.module';
 import { FileReaderModule } from './modules/file-reader.module';
+import { SynopReportModule } from './modules/synop.report.module';
 
 @Global()
 @Module({
@@ -22,13 +23,14 @@ import { FileReaderModule } from './modules/file-reader.module';
     BootstrapModule,
     MetarModule,
     GeojsonModule,
-    PeriodReportModule,
+    // PeriodReportModule,
     RegionsModule,
-    ReportModule,
     StationsModule,
     SynopModule,
     PhenomenonsModule,
     FileReaderModule,
+    MetarReportModule,
+    SynopReportModule,
   ],
   providers: [
     {

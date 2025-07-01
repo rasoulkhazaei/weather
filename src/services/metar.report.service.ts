@@ -4,7 +4,7 @@ import { Repository, ILike } from 'typeorm';
 import { Metar } from '../entities/metar.entity';
 
 @Injectable()
-export class ReportService {
+export class MetarReportService {
   constructor(
     @InjectRepository(Metar)
     private readonly metarRepository: Repository<Metar>,
