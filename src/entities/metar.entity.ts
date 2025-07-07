@@ -1,98 +1,89 @@
-import { Entity, PrimaryGeneratedColumn, Column, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 
 @Entity('metar')
 export class Metar {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn({ name: 'id' })
   @ApiProperty()
   id: number;
 
-  @Index()
-  @Column()
-  @ApiProperty()
+  @Column({ name: 'stationId', type: 'varchar', nullable: false, default: 'unknown' })
+  @ApiProperty({ nullable: false })
   stationId: string;
 
-  @Column('geometry', {
-    spatialFeatureType: 'Point',
-    srid: 4326,
-    nullable: true,
-  })
-  @ApiProperty()
-  geom: any;
+  @Column({ name: 'rawText', type: 'text', nullable: false, default: '' })
+  @ApiProperty({ nullable: false })
+  rawText: string;
 
-  @Index()
-  @Column()
-  @ApiProperty()
+  @Column({ name: 'reportTime', type: 'timestamp', nullable: true })
+  @ApiProperty({ nullable: true })
   reportTime: Date;
 
-  // Temperature
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  temperatureC: number | null;
+  @Column({ name: 'phenomenons', type: 'jsonb', nullable: false, default: () => "'[]'::jsonb" })
+  @ApiProperty({ type: String })
+  phenomenons: string;
 
-  // Dew Point
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  dewPointC: number | null;
+  @Column({ name: 'clouds', type: 'jsonb', nullable: false, default: () => "'[]'::jsonb" })
+  @ApiProperty({ type: String })
+  clouds: string;
 
-  // Humidity
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  humidity: number | null;
+  @Column({ name: 'isCenter', type: 'boolean', nullable: false, default: false })
+  @ApiProperty()
+  isCenter: boolean;
 
-  // Wind Data
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  windDirection: number | null;
-
-  @Column('double precision', { nullable: true })
-  @ApiProperty({ nullable: true })
-  windspeed: number | null;
-
-  // Visibility
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  visibilityMeters: number | null;
-
-  // Barometer (Pressure)
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  pressure: number | null;
-
-  // Flight Category
-  @Column({ nullable: true })
-  @ApiProperty({ nullable: true })
-  flightCategory: string | null;
-
-  // CAVOK
-  @Index()
-  @Column({ default: false })
+  @Column({ name: 'isCAVOK', type: 'boolean', nullable: false, default: false })
   @ApiProperty()
   isCAVOK: boolean;
 
-  // Phenomena and Clouds as JSON
-  @Index()
-  @Column('text', { default: '[]' })
-  @ApiProperty({ type: String, nullable: true })
-  phenomenons: string | any[];
+  @Column({ name: 'stationNameFarsi', type: 'varchar', nullable: false, default: 'unknown' })
+  @ApiProperty()
+  stationNameFarsi: string;
 
-  @Index()
-  @Column('text', { default: '[]' })
-  @ApiProperty({ type: String })
-  clouds: string | any[];
+  @Column({ name: 'icon', type: 'varchar', nullable: false, default: 'clear-day' })
+  @ApiProperty()
+  icon: string;
 
-  // Raw Text
-  @Column('text')
+  @Column({ name: 'tafor', type: 'varchar', nullable: false, default: 'NO DATA' })
+  @ApiProperty()
+  tafor: string;
+
+  @Column({ name: 'geom', type: 'text', nullable: false })
+  @ApiProperty({ nullable: false })
+  geom: string;
+
+  @Column({ name: 'temperature', type: 'double precision', nullable: true })
   @ApiProperty({ nullable: true })
-  rawText: string | null;
+  temperature: number;
 
-  // Main Text
-  @Column('text', { nullable: true })
+  @Column({ name: 'dewpoint', type: 'double precision', nullable: true })
   @ApiProperty({ nullable: true })
-  maintext: string | null;
+  dewpoint: number;
 
-  // Icon
-  @Column({ nullable: true })
+  @Column({ name: 'windDirection', type: 'int', nullable: true })
   @ApiProperty({ nullable: true })
-  icon: string | null;
+  windDirection: number;
+
+  @Column({ name: 'windSpeed', type: 'int', nullable: true })
+  @ApiProperty({ nullable: true })
+  windSpeed: number;
+
+  @Column({ name: 'windGust', type: 'int', nullable: true })
+  @ApiProperty({ nullable: true })
+  windGust: number;
+
+  @Column({ name: 'visibility', type: 'int', nullable: true })
+  @ApiProperty({ nullable: true })
+  visibility: number;
+
+  @Column({ name: 'pressure', type: 'double precision', nullable: true })
+  @ApiProperty({ nullable: true })
+  pressure: number;
+
+  @CreateDateColumn({ name: 'createdAt', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @ApiProperty()
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updatedAt', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @ApiProperty()
+  updatedAt: Date;
 }
