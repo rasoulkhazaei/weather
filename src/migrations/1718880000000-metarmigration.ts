@@ -50,4 +50,4 @@ export class MetarMigration1718880000000 implements MigrationInterface {
         // Drop the table
         await queryRunner.query(`DROP TABLE IF EXISTS metar;`);
     }
-} 
+}

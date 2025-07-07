@@ -10,6 +10,7 @@ import { MetarModule } from './modules/metar.module';
 import { GeojsonModule } from './modules/geojson.module';
 // import { PeriodReportModule } from './modules/period-report.module';
 import { RegionsModule } from './modules/regions.module';
+import { MetarReportModule } from './modules/metar.report.module';
 import { StationsModule } from './modules/station.module';
 import { SynopModule } from './modules/synop.module';
 import { PhenomenonsModule } from './modules/phenomenons.module';
@@ -35,6 +36,7 @@ import { WarningModule } from './modules/warning.module';
     RaforModule,
     TaforModule,
     WarningModule,
+    MetarReportModule,
   ],
   providers: [
     {

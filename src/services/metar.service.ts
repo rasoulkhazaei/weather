@@ -19,7 +19,6 @@ interface CloudData {
 export class MetarService {
   private tafReports: Map<string, { timestamp: number, content: string }[]> = new Map();
   private lastProcessedFiles: Set<string> = new Set();
-
   constructor(
     @InjectRepository(Metar)
     private metarRepository: Repository<Metar>,
@@ -403,7 +402,6 @@ export class MetarService {
         metar.clouds = '[]';
       }
     }
-
     return metar;
   }
 
