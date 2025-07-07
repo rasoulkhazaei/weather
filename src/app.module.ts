@@ -15,6 +15,10 @@ import { StationsModule } from './modules/station.module';
 import { SynopModule } from './modules/synop.module';
 import { PhenomenonsModule } from './modules/phenomenons.module';
 import { FileReaderModule } from './modules/file-reader.module';
+import { OtherDataModule } from './modules/otherdata.module';
+import { RaforModule } from './modules/rafor.module';
+import { TaforModule } from './modules/tafor.module';
+import { WarningModule } from './modules/warning.module';
 
 @Global()
 @Module({
@@ -28,6 +32,10 @@ import { FileReaderModule } from './modules/file-reader.module';
     SynopModule,
     PhenomenonsModule,
     FileReaderModule,
+    OtherDataModule,
+    RaforModule,
+    TaforModule,
+    WarningModule,
     MetarReportModule,
   ],
   providers: [

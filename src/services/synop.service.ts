@@ -29,7 +29,6 @@ export class SynopService {
         'synopCode is required and must be a valid string.',
       );
     }
-
     return new Promise((resolve, reject) => {
       const scriptPath = path.resolve(
         '/home/client122/Desktop/a-jose/weather/Production/1 july/src/scripts/decode_synop.py',

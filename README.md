@@ -22,6 +22,7 @@
 /api/stations/{stationno} #Delete : Delete a Station by it's ID
 
 ```
+
 ### Region
 ```bash
 /api/regions #POST : Create a new Region
@@ -38,6 +39,7 @@
 /api/phenomenons #PATCH : Edit a Phenomenon by it's ID
 /api/phenomenons #DELETE : Delete a Phenomenon by it's ID
 ```
+
 ### Metar
 ```bash
 /api/metar/report #GET : Get Latest Data for Metar table (Realtime data)
