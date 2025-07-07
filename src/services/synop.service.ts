@@ -1,9 +1,28 @@
 import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import { spawn } from 'child_process';
 import * as path from 'path';
+import { Synop } from 'src/entities/synop.entity';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class SynopService {
+  constructor(
+    @InjectRepository(Synop)
+    private readonly synopRepository: Repository<Synop>,
+  ) {}
+  // Get All Reports (Real Time Data)
+  async findAll(): Promise<Synop[]> {
+    return await this.synopRepository.find();
+  }
+
+  // Get Report by id (Real Time Data)
+
+  // Get Column List
+
+  // Get Column(s) Data by Column Name(s)
+
+  // Decode Synop data into JSON Format
   decodeSynop(synopCode: string): Promise<any> {
     if (!synopCode || synopCode === 'undefined') {
       return Promise.reject(
