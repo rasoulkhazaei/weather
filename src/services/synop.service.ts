@@ -1,35 +1,64 @@
 import { Injectable } from '@nestjs/common';
-import { exec } from 'child_process';
+import { InjectRepository } from '@nestjs/typeorm';
+import { spawn } from 'child_process';
 import * as path from 'path';
-import { FileReaderService } from './file-reader.service';
+import { Synop } from 'src/entities/synop.entity';
+import { Repository } from 'typeorm';
+
 @Injectable()
 export class SynopService {
-  constructor(private readonly fileReaderService: FileReaderService) {}
+  constructor(
+    @InjectRepository(Synop)
+    private readonly synopRepository: Repository<Synop>,
+  ) {}
+  // Get All Reports (Real Time Data)
+  async findAll(): Promise<Synop[]> {
+    return await this.synopRepository.find();
+  }
+
+  // Get Report by id (Real Time Data)
+
+  // Get Column List
+
+  // Get Column(s) Data by Column Name(s)
+
+  // Decode Synop data into JSON Format
   decodeSynop(synopCode: string): Promise<any> {
     if (!synopCode || synopCode === 'undefined') {
       return Promise.reject(
         'synopCode is required and must be a valid string.',
       );
     }
-    return new Promise((resolve, reject) => {
-      const scriptPath = path.join(
-        process.cwd(),
-        'src/scripts/decode_synop.py',
-      );
-      const command = `python3 ${scriptPath} "${synopCode}"`;
 
-      exec(command, (error, stdout, stderr) => {
-        if (error) {
-          console.error('Error executing script:', error.message);
-          return reject(error);
-        }
-        if (stderr) {
-          console.error('Python stderr:', stderr);
-          // stderr معمولاً برای هشدارهاست، reject لازم نیست
+    return new Promise((resolve, reject) => {
+      const scriptPath = path.resolve(
+        '/home/client122/Desktop/a-jose/weather/Production/1 july/src/scripts/decode_synop.py',
+      );
+
+      console.log('Executing with spawn:', scriptPath);
+
+      const pythonProcess = spawn('python3', [scriptPath, synopCode]);
+
+      let stdoutData = '';
+      let stderrData = '';
+
+      pythonProcess.stdout.on('data', (data) => {
+        stdoutData += data.toString();
+      });
+
+      pythonProcess.stderr.on('data', (data) => {
+        stderrData += data.toString();
+      });
+
+      pythonProcess.on('close', (code) => {
+        if (code !== 0) {
+          console.error('Python exited with error code:', code);
+          console.error('stderr:', stderrData);
+          return reject(stderrData);
         }
 
         try {
-          const result = JSON.parse(stdout);
+          const result = JSON.parse(stdoutData);
           resolve(result);
         } catch (parseError) {
           reject(`Failed to parse JSON: ${parseError}`);
@@ -37,17 +66,9 @@ export class SynopService {
       });
     });
   }
-  async saveHavabinFileData() {
-    try {
-      const fileData = await this.fileReaderService.getLatestFileData();
-      console.log('File data received:', fileData);
-      // Process the file data as needed
-    } catch (error) {
-      console.error('Error retrieving file data:', error.message);
-    }
-  }
+}
 
-  /*
+/*
   // Get All Reports (Real Time Data)
   async findAll(): Promise<Metar[]> {}
 
@@ -60,4 +81,3 @@ export class SynopService {
   // Get Column(s) Data by Column Name(s)
   async getColumnDataByName(columnNames: string[]): Promise<any[]> {}
   */
-}
