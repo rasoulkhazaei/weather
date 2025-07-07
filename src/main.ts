@@ -32,7 +32,7 @@ async function bootstrap() {
 
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
-  const port = configService.get('app.port');
+  const port = configService.get('APP_PORT');
   await app.listen(port);
   console.info('----------------------------------------------------');
   console.info(`| Server URL: http://localhost:${port}/api          |`);

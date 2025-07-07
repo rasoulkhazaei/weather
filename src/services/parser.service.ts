@@ -191,16 +191,16 @@ export class ParserService {
             metar.geom = 'NO DATA';
           }
           metar.isCenter = station[0].is_center || false;
-          metar.stationnamefarsi = station[0].station_name_farsi;
+          metar.stationNameFarsi = station[0].station_name_farsi;
         } else {
           metar.geom = 'NO DATA';
           metar.isCenter = false;
-          metar.stationnamefarsi = 'unknown';
+          metar.stationNameFarsi = 'unknown';
         }
       } catch (error) {
         metar.geom = 'NO DATA';
         metar.isCenter = false;
-        metar.stationnamefarsi = 'unknown';
+        metar.stationNameFarsi = 'unknown';
       }
 
       if (parsedMetar.wind) {
@@ -273,6 +273,17 @@ export class ParserService {
         }
       }
 
+      // Ensure all NOT NULL fields are set to defaults if missing
+      metar.stationId = metar.stationId || 'unknown';
+      metar.rawText = metar.rawText || '';
+      metar.phenomenons = metar.phenomenons || '[]';
+      metar.clouds = metar.clouds || '[]';
+      metar.isCenter = metar.isCenter === undefined ? false : metar.isCenter;
+      metar.isCAVOK = metar.isCAVOK === undefined ? false : metar.isCAVOK;
+      metar.stationNameFarsi = metar.stationNameFarsi || 'unknown';
+      metar.icon = metar.icon || 'clear-day';
+      metar.tafor = metar.tafor || 'NO DATA';
+      metar.geom = metar.geom || 'NO DATA';
       return metar;
     } catch (error) {
       console.error(`Error parsing METAR line: ${line}`, error);

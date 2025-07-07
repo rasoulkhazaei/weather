@@ -13,7 +13,7 @@ export class LoggerService {
     const uniqueId = `${timestamp}${Math.floor(Math.random() * 1000)}`;
     const ctx = {
       logType,
-      thread: `${this.configService.get('app.name')}.thr-${uniqueId}`,
+      thread: `${this.configService.get('APP_NAME')}.thr-${uniqueId}`,
       loggerName: LoggerService.name,
       msgId: `${uniqueId}`,
       action: url,

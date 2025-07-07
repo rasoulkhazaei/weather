@@ -46,4 +46,18 @@ export class SynopService {
       console.error('Error retrieving file data:', error.message);
     }
   }
+
+  /*
+  // Get All Reports (Real Time Data)
+  async findAll(): Promise<Metar[]> {}
+
+  // Get Report by id (Real Time Data)
+  async findByStationId(stationId: string): Promise<Metar[]> {}
+
+  // Get Column List
+  async getAllColumnsList(): Promise<string[]> {}
+
+  // Get Column(s) Data by Column Name(s)
+  async getColumnDataByName(columnNames: string[]): Promise<any[]> {}
+  */
 }

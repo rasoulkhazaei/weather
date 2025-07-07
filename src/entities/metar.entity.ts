@@ -3,71 +3,71 @@ import { ApiProperty } from '@nestjs/swagger';
 
 @Entity('metar')
 export class Metar {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn({ name: 'id' })
   @ApiProperty()
   id: number;
 
-  @Column({ name: 'station_id' })
-  @ApiProperty()
+  @Column({ name: 'stationId', type: 'varchar', nullable: false, default: 'unknown' })
+  @ApiProperty({ nullable: false })
   stationId: string;
 
-  @Column({ name: 'raw_text' })
-  @ApiProperty()
+  @Column({ name: 'rawText', type: 'text', nullable: false, default: '' })
+  @ApiProperty({ nullable: false })
   rawText: string;
 
-  @Column({ name: 'report_time' })
-  @ApiProperty()
+  @Column({ name: 'reportTime', type: 'timestamp', nullable: true })
+  @ApiProperty({ nullable: true })
   reportTime: Date;
 
-  @Column({ name: 'phenomenons', type: 'jsonb', default: '[]' })
+  @Column({ name: 'phenomenons', type: 'jsonb', nullable: false, default: () => "'[]'::jsonb" })
   @ApiProperty({ type: String })
   phenomenons: string;
 
-  @Column({ name: 'clouds', type: 'jsonb', default: '[]' })
+  @Column({ name: 'clouds', type: 'jsonb', nullable: false, default: () => "'[]'::jsonb" })
   @ApiProperty({ type: String })
   clouds: string;
 
-  @Column({ name: 'is_center', default: false })
+  @Column({ name: 'isCenter', type: 'boolean', nullable: false, default: false })
   @ApiProperty()
   isCenter: boolean;
 
-  @Column({ name: 'is_cavok', default: false })
+  @Column({ name: 'isCAVOK', type: 'boolean', nullable: false, default: false })
   @ApiProperty()
   isCAVOK: boolean;
 
-  @Column({ name: 'station_name_farsi', default: 'unknown' })
+  @Column({ name: 'stationNameFarsi', type: 'varchar', nullable: false, default: 'unknown' })
   @ApiProperty()
-  stationnamefarsi: string;
+  stationNameFarsi: string;
 
-  @Column({ name: 'icon', default: 'clear-day' })
+  @Column({ name: 'icon', type: 'varchar', nullable: false, default: 'clear-day' })
   @ApiProperty()
   icon: string;
 
-  @Column({ name: 'tafor', type: 'text', default: 'unknown' })
+  @Column({ name: 'tafor', type: 'varchar', nullable: false, default: 'NO DATA' })
   @ApiProperty()
   tafor: string;
 
-  @Column({ name: 'geom', type: 'text', nullable: true, default: 'NO DATA' })
-  @ApiProperty({ nullable: true })
+  @Column({ name: 'geom', type: 'text', nullable: false })
+  @ApiProperty({ nullable: false })
   geom: string;
 
-  @Column({ name: 'temperature', type: 'float', nullable: true })
+  @Column({ name: 'temperature', type: 'double precision', nullable: true })
   @ApiProperty({ nullable: true })
   temperature: number;
 
-  @Column({ name: 'dewpoint', type: 'float', nullable: true })
+  @Column({ name: 'dewpoint', type: 'double precision', nullable: true })
   @ApiProperty({ nullable: true })
   dewpoint: number;
 
-  @Column({ name: 'wind_direction', type: 'int', nullable: true })
+  @Column({ name: 'windDirection', type: 'int', nullable: true })
   @ApiProperty({ nullable: true })
   windDirection: number;
 
-  @Column({ name: 'wind_speed', type: 'int', nullable: true })
+  @Column({ name: 'windSpeed', type: 'int', nullable: true })
   @ApiProperty({ nullable: true })
   windSpeed: number;
 
-  @Column({ name: 'wind_gust', type: 'int', nullable: true })
+  @Column({ name: 'windGust', type: 'int', nullable: true })
   @ApiProperty({ nullable: true })
   windGust: number;
 
@@ -75,15 +75,15 @@ export class Metar {
   @ApiProperty({ nullable: true })
   visibility: number;
 
-  @Column({ name: 'pressure', type: 'float', nullable: true })
+  @Column({ name: 'pressure', type: 'double precision', nullable: true })
   @ApiProperty({ nullable: true })
   pressure: number;
 
-  @CreateDateColumn({ name: 'created_at' })
+  @CreateDateColumn({ name: 'createdAt', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   @ApiProperty()
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at' })
+  @UpdateDateColumn({ name: 'updatedAt', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   @ApiProperty()
   updatedAt: Date;
 }

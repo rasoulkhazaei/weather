@@ -12,8 +12,8 @@ export function setupSwagger(
   const config = new DocumentBuilder()
     .setTitle('NodeJs Template')
     .addServer(
-      configService.get('config.server.profiles') === 'prod'
-        ? `${configService.get('gateway.url')}${configService.get('app.name')}`
+      configService.get('CONFIG_SERVER_PROFILES') === 'prod'
+        ? `${configService.get('gateway.url')}${configService.get('APP_NAME')}`
         : '',
     )
     .setVersion(version)
@@ -23,15 +23,15 @@ export function setupSwagger(
         flows: {
           password: {
             tokenUrl: `${
-              configService.get('config.server.profiles') === 'prod'
+              configService.get('CONFIG_SERVER_PROFILES') === 'prod'
                 ? configService.get('gateway.url') +
-                  configService.get('app.name')
+                  configService.get('APP_NAME')
                 : ''
             }/api/v1/auth/login`,
             refreshUrl: `${
-              configService.get('config.server.profiles') === 'prod'
+              configService.get('CONFIG_SERVER_PROFILES') === 'prod'
                 ? configService.get('gateway.url') +
-                  configService.get('app.name')
+                  configService.get('APP_NAME')
                 : ''
             }/api/v1/auth/refresh-token`,
             scopes: {},

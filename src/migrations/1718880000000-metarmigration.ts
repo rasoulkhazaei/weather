@@ -8,43 +8,43 @@ export class MetarMigration1718880000000 implements MigrationInterface {
         await queryRunner.query(`
             CREATE TABLE IF NOT EXISTS metar (
                 id SERIAL PRIMARY KEY,
-                station_id varchar NOT NULL DEFAULT 'unknown',
-                raw_text text NOT NULL,
-                report_time timestamp NOT NULL,
+                "stationId" varchar NOT NULL DEFAULT 'unknown',
+                "rawText" text NOT NULL DEFAULT '',
+                "reportTime" timestamp NULL,
                 phenomenons jsonb NOT NULL DEFAULT '[]',
                 clouds jsonb NOT NULL DEFAULT '[]',
-                is_center boolean NOT NULL DEFAULT false,
-                is_cavok boolean NOT NULL DEFAULT false,
-                station_name_farsi varchar NOT NULL DEFAULT 'unknown',
+                "isCenter" boolean NOT NULL DEFAULT false,
+                "isCAVOK" boolean NOT NULL DEFAULT false,
+                "stationNameFarsi" varchar NOT NULL DEFAULT 'unknown',
                 icon varchar NOT NULL DEFAULT 'clear-day',
                 tafor varchar NOT NULL DEFAULT 'NO DATA',
                 geom text NOT NULL,
-                temperature float,
-                dewpoint float,
-                wind_direction integer,
-                wind_speed integer,
-                wind_gust integer,
-                visibility integer,
-                pressure float,
-                created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+                temperature double precision,
+                dewpoint double precision,
+                "windDirection" int,
+                "windSpeed" int,
+                "windGust" int,
+                visibility int,
+                pressure double precision,
+                "createdAt" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                "updatedAt" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
         `);
 
         // Create indexes for better query performance
         await queryRunner.query(`
-            CREATE INDEX IF NOT EXISTS idx_metar_station_id ON metar(station_id);
-            CREATE INDEX IF NOT EXISTS idx_metar_report_time ON metar(report_time);
-            CREATE INDEX IF NOT EXISTS idx_metar_is_cavok ON metar(is_cavok);
+            CREATE INDEX IF NOT EXISTS idx_metar_stationId ON metar("stationId");
+            CREATE INDEX IF NOT EXISTS idx_metar_reportTime ON metar("reportTime");
+            CREATE INDEX IF NOT EXISTS idx_metar_isCAVOK ON metar("isCAVOK");
         `);
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
         // Drop indexes first
         await queryRunner.query(`
-            DROP INDEX IF EXISTS idx_metar_station_id;
-            DROP INDEX IF EXISTS idx_metar_report_time;
-            DROP INDEX IF EXISTS idx_metar_is_cavok;
+            DROP INDEX IF EXISTS idx_metar_stationId;
+            DROP INDEX IF EXISTS idx_metar_reportTime;
+            DROP INDEX IF EXISTS idx_metar_isCAVOK;
         `);
 
         // Drop the table

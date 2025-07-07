@@ -10,11 +10,11 @@ import * as Client from 'cloud-config-client';
       load: [
         async () => {
           return Client.load({
-            name: process.env['app.name'],
-            endpoint: process.env['config.server.endpoint'],
-            profiles: process.env['config.server.profiles'],
+            name: process.env['APP_NAME'],
+            endpoint: process.env['CONFIG_SERVER_ENDPOINT'],
+            profiles: process.env['CONFIG_SERVER_PROFILES'],
             rejectUnauthorized:
-              !!+process.env['config.server.rejectUnauthorized'],
+              !!+process.env['CONFIG_SERVER_REJECT_UNAUTHORIZED'],
             context: process.env,
           })
             .then((config) => {

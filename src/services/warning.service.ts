@@ -153,7 +153,22 @@ export class WarningService {
 
                         const warningContent = lines.slice(warningStartIndex, warningEndIndex + 1).join('\n');
 
-                        // Create a single warning with all stations
+                        // Check if this warning already exists
+                        const existingWarning = await this.warningRepository.findOne({
+                            where: {
+                                reportTime,
+                                stations
+                            }
+                        });
+
+                        if (existingWarning) {
+                            // Update existing warning
+                            existingWarning.rawText = warningContent;
+                            existingWarning.validTime = validTime;
+                            await this.warningRepository.save(existingWarning);
+                            warnings.push(existingWarning);
+                        } else {
+                            // Create new warning
                         const warning = this.warningRepository.create({
                             reportTime,
                             stations,
@@ -161,15 +176,14 @@ export class WarningService {
                             validTime
                         });
 
+                            await this.warningRepository.save(warning);
                         warnings.push(warning);
+                        }
                     } catch (error) {
+                        console.error('Error processing warning block:', error);
                         continue;
                     }
                 }
-            }
-
-            if (warnings.length > 0) {
-                await this.warningRepository.save(warnings);
             }
 
             return warnings;

@@ -9,4 +9,17 @@ export class SynopController {
   decode(@Body('synopCode') synopCode: string) {
     return this.synopService.decodeSynop(synopCode);
   }
+
+  /*
+  @Get('columns-name')
+
+  @Post('columns-data')
+
+  @Get('report')
+
+  @Get({stationId})
+
+  @Get('log')
+
+  */
 }
