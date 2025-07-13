@@ -4,35 +4,35 @@ import { Point } from 'geojson';
 @Entity({ name: 'station' })
 export class Station {
   // Station Number
-  @PrimaryColumn({ name: 'station_no' })
-  stationno: number;
+  @PrimaryColumn()
+  station_no: number;
 
   // Station ID
-  @Column({ name: 'station_id', unique: true })
-  stationid: string;
+  @Column({ unique: true })
+  station_id: string;
 
   // Station Name(English)
-  @Column({ name: 'station_name' })
-  stationname: string;
+  @Column()
+  station_name: string;
 
   // Station Name(Farsi)
-  @Column({ name: 'station_name_farsi' })
-  stationnamefarsi: string;
+  @Column()
+  station_name_farsi: string;
 
   // Province ID
-  @Column({ name: 'province_id' })
-  provinceid: string;
+  @Column()
+  province_id: string;
 
   // Is the Station Center of State?
-  @Column({ name: 'is_center' })
-  iscenter: boolean;
+  @Column()
+  is_center: boolean;
 
   // Latitude of Station
-  @Column({ name: 'lat', type: 'double precision' })
+  @Column({ type: 'double precision' })
   lat: number;
 
   // Longitude of Station
-  @Column({ name: 'lon', type: 'double precision' })
+  @Column({ type: 'double precision' })
   lon: number;
 
   @Column({

@@ -23,14 +23,14 @@ export class StationService {
     // Defining a condition :station exist or not by it's id
     const existStationId = await this.stationRepository.findOne({
       where: {
-        stationid: createStationDto.stationid,
+        station_id: createStationDto.station_id,
       },
     });
 
     // Defining a condition : station exist or not by it's no
     const existStationNo = await this.stationRepository.findOne({
       where: {
-        stationno: createStationDto.stationno,
+        station_no: createStationDto.station_no,
       },
     });
 
@@ -51,9 +51,9 @@ export class StationService {
   }
 
   // Get a single station by stationno
-  async findOne(stationno: number): Promise<Station> {
+  async findOne(station_no: number): Promise<Station> {
     const station = await this.stationRepository.findOne({
-      where: { stationno },
+      where: { station_no },
     });
     if (!station) {
       throw new NotFoundException('ایستگاه یافت نشد');
@@ -63,11 +63,11 @@ export class StationService {
 
   // Update a station by stationno
   async update(
-    stationno: number,
+    station_no: number,
     updateStationDto: UpdateStationDto,
   ): Promise<Station> {
     const station = await this.stationRepository.findOne({
-      where: { stationno },
+      where: { station_no },
     });
     if (!station) {
       throw new NotFoundException('ایستگاه یافت نشد');
@@ -83,9 +83,9 @@ export class StationService {
   }
 
   // Delete a station by stationno
-  async remove(stationno: number): Promise<Station> {
+  async remove(station_no: number): Promise<Station> {
     const station = await this.stationRepository.findOne({
-      where: { stationno },
+      where: { station_no },
     });
     if (!station) {
       throw new NotFoundException('ایستگاه یافت نشد');

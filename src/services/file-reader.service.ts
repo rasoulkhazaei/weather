@@ -8,63 +8,99 @@ export class FileReaderService implements OnModuleInit, OnModuleDestroy {
     __dirname,
     '../../havabin/synop',
   );
+
   private lastCheckedFiles: Set<string> = new Set();
-  private fileCheckInterval: NodeJS.Timeout; // Changed from Timer to Timeout
+  private fileCheckInterval: NodeJS.Timeout;
 
   onModuleInit() {
-    this.checkForNewFiles();
+    console.log('[FileReaderService] Service initialized.');
+    console.log('[FileReaderService] Watching directory:', this.directoryPath);
+
+    this.checkForNewFiles(); // Run once immediately
     this.fileCheckInterval = setInterval(
       () => this.checkForNewFiles(),
-      10 * 1000, // 10 seconds
+      10 * 1000,
     );
   }
 
   onModuleDestroy() {
     if (this.fileCheckInterval) {
       clearInterval(this.fileCheckInterval);
+      console.log('[FileReaderService] Interval cleared.');
     }
   }
 
   private async checkForNewFiles(): Promise<string[]> {
+    console.log('[FileReaderService] Checking for new files...');
+
     try {
       const files = await fs.readdir(this.directoryPath);
       const currentFiles = new Set(files);
       const newFiles = files.filter((file) => !this.lastCheckedFiles.has(file));
 
-      this.lastCheckedFiles = currentFiles;
+      if (newFiles.length === 0) {
+        console.log('[FileReaderService] No new files found.');
+        this.lastCheckedFiles = currentFiles;
+        return [];
+      }
 
-      if (newFiles.length === 0) return [];
+      console.log(
+        `[FileReaderService] Found ${newFiles.length} new file(s):`,
+        newFiles,
+      );
 
       const contents = await Promise.all(
         newFiles.map(async (file) => {
+          const filePath = path.join(this.directoryPath, file);
           try {
-            const filePath = path.join(this.directoryPath, file);
-            return await fs.readFile(filePath, 'utf8');
+            const data = await fs.readFile(filePath, 'utf8');
+            console.log(`[FileReaderService] Successfully read file: ${file}`);
+            return data;
           } catch (error) {
-            console.log(`error reading file ${file}: ${error.message}`);
-            return null; // Return null instead of void
+            console.error(
+              `[FileReaderService] Error reading file "${file}": ${error.message}`,
+            );
+            return null;
           }
         }),
       );
 
+      this.lastCheckedFiles = currentFiles;
+
       return contents.filter((content): content is string => content !== null);
     } catch (error) {
-      throw new Error(`Failed to check new files: ${error.message}`);
+      console.error(
+        '[FileReaderService] Failed to check new files:',
+        error.message,
+      );
+      return [];
     }
   }
 
   async getLatestFileData(): Promise<string | null> {
     try {
       const files = await fs.readdir(this.directoryPath);
-      if (files.length === 0) return null;
+      if (files.length === 0) {
+        console.log('[FileReaderService] No files in directory.');
+        return null;
+      }
 
       const latestFile = files.sort().pop();
-      if (!latestFile) return null;
+      if (!latestFile) {
+        console.log('[FileReaderService] No latest file found.');
+        return null;
+      }
 
       const filePath = path.join(this.directoryPath, latestFile);
-      return await fs.readFile(filePath, 'utf8');
+      const data = await fs.readFile(filePath, 'utf8');
+      console.log(`[FileReaderService] Latest file read: ${latestFile}`);
+      return data;
     } catch (error) {
-      throw new Error(`Failed to read file: ${error.message}`);
+      console.error(
+        '[FileReaderService] Failed to read latest file:',
+        error.message,
+      );
+      return null;
     }
   }
 }

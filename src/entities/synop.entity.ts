@@ -1,10 +1,37 @@
-import { Entity, PrimaryGeneratedColumn, Column, BaseEntity } from 'typeorm';
+import { Entity, PrimaryColumn, Column, BaseEntity, Point } from 'typeorm';
 
 @Entity('weather_report')
 export class Synop extends BaseEntity {
-  @PrimaryGeneratedColumn()
-  id: number;
+  // get data from station table
+  @PrimaryColumn()
+  station_no: number;
 
+  @Column()
+  station_id: string;
+
+  // get data from station table
+  @Column()
+  station_name: string;
+
+  // get data from station table
+  @Column()
+  station_name_farsi: string;
+
+  // get data from station table
+  @Column()
+  is_center: boolean;
+
+  // get data from station table
+  @Column({
+    name: 'geom',
+    type: 'geometry',
+    spatialFeatureType: 'Point',
+    srid: 4326,
+    nullable: true,
+  })
+  geom: Point;
+
+  // Get from Synop Data
   @Column()
   station_type: string;
 
@@ -22,9 +49,6 @@ export class Synop extends BaseEntity {
 
   @Column()
   wind_indicator_estimated: boolean;
-
-  @Column()
-  station_id: string;
 
   @Column()
   region: string;

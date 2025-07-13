@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { spawn } from 'child_process';
 import * as path from 'path';
@@ -17,10 +17,52 @@ export class SynopService {
   }
 
   // Get Report by id (Real Time Data)
+  async findByStationNumber(station_no: number): Promise<Synop[]> {
+    const synopData = await this.synopRepository.find({
+      where: { station_no },
+    });
+    if (!synopData) {
+      throw new NotFoundException('گزارش با این شماره ایستگاه یافت نشد!');
+    }
+    return synopData;
+  }
 
   // Get Column List
+  async getAllColumnsList(): Promise<string[]> {
+    const metadata = this.synopRepository.metadata;
+    return metadata.columns.map((column) => column.propertyName);
+  }
 
   // Get Column(s) Data by Column Name(s)
+  async getColumnDataByName(columnNames: string[]): Promise<any[]> {
+    if (!columnNames || columnNames.length === 0) {
+      throw new NotFoundException(`نام ستون‌ مشخص نشده است!`);
+    }
+
+    const columns = await this.getAllColumnsList();
+    const invalidColumns = columnNames.filter(
+      (name) => !columns.includes(name),
+    );
+
+    if (invalidColumns.length > 0) {
+      throw new NotFoundException(
+        `ستون‌های نامعتبر: ${invalidColumns.join(', ')}`,
+      );
+    }
+
+    // Convert array of column names to an object with boolean values
+    const selectObject = columnNames.reduce(
+      (acc, columnName) => {
+        acc[columnName] = true;
+        return acc;
+      },
+      {} as Record<string, boolean>,
+    );
+
+    return this.synopRepository.find({
+      select: selectObject,
+    });
+  }
 
   // Decode Synop data into JSON Format
   decodeSynop(synopCode: string): Promise<any> {
@@ -65,18 +107,6 @@ export class SynopService {
       });
     });
   }
+
+  // Merg and Fetch New Data On DB
 }
-
-/*
-  // Get All Reports (Real Time Data)
-  async findAll(): Promise<Metar[]> {}
-
-  // Get Report by id (Real Time Data)
-  async findByStationId(stationId: string): Promise<Metar[]> {}
-
-  // Get Column List
-  async getAllColumnsList(): Promise<string[]> {}
-
-  // Get Column(s) Data by Column Name(s)
-  async getColumnDataByName(columnNames: string[]): Promise<any[]> {}
-  */
