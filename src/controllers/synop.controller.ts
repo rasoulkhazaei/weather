@@ -14,9 +14,13 @@ export class SynopController {
   async decodeLatestFile() {
     return await this.synopService.decodeLatestSynopFile();
   }
-  /*
-  @Get('columns-name')
 
+  @Get('columns-name')
+  getAllColumnsList() {
+    return this.synopService.getAllColumnsList();
+  }
+
+  /*
   @Post('columns-data')
 
   @Get({stationId})

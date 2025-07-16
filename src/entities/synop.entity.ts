@@ -190,7 +190,4 @@ export class Synop extends BaseEntity {
 
   @Column('simple-json')
   cloud_layer: any;
-
-  @Column('simple-array')
-  section5: string[];
 }

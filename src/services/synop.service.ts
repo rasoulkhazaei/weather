@@ -81,8 +81,6 @@ export class SynopService {
         'decode_synop.py',
       );
 
-      console.log('Executing with spawn:', scriptPath);
-
       const pythonProcess = spawn('python3', [scriptPath, synopCode]);
 
       let stdoutData = '';
