@@ -19,7 +19,8 @@ export class FileReaderService implements OnModuleInit, OnModuleDestroy {
     this.checkForNewFiles(); // Run once immediately
     this.fileCheckInterval = setInterval(
       () => this.checkForNewFiles(),
-      10 * 1000,
+      10 * 1000, // 10 second
+      // 3 * 3600 * 1000, // 3 Hours
     );
   }
 

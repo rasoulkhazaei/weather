@@ -4,12 +4,14 @@ import { spawn } from 'child_process';
 import * as path from 'path';
 import { Synop } from 'src/entities/synop.entity';
 import { Repository } from 'typeorm';
+import { FileReaderService } from './file-reader.service';
 
 @Injectable()
 export class SynopService {
   constructor(
     @InjectRepository(Synop)
     private readonly synopRepository: Repository<Synop>,
+    private readonly fileReaderService: FileReaderService,
   ) {}
   // Get All Reports (Real Time Data)
   async findAll(): Promise<Synop[]> {
@@ -64,7 +66,7 @@ export class SynopService {
     });
   }
 
-  // Decode Synop data into JSON Format
+  // Decode Synop data (one file)
   decodeSynop(synopCode: string): Promise<any> {
     if (!synopCode || synopCode === 'undefined') {
       return Promise.reject(
@@ -73,7 +75,10 @@ export class SynopService {
     }
     return new Promise((resolve, reject) => {
       const scriptPath = path.resolve(
-        '/home/client122/Desktop/a-jose/weather/Production/1 july/src/scripts/decode_synop.py',
+        process.cwd(),
+        'src',
+        'scripts',
+        'decode_synop.py',
       );
 
       console.log('Executing with spawn:', scriptPath);
@@ -106,6 +111,36 @@ export class SynopService {
         }
       });
     });
+  }
+
+  async extractSynopCodesFromFile() {
+    const allContent = await this.fileReaderService.getLatestFileData();
+    const synopCodes = allContent
+      .split('\n') // \r\n
+      .map((line) => line.trim())
+      .filter((line) => line !== '');
+    return synopCodes;
+  }
+  // Decode Synop Data (Multiple)
+  async decodeMultipleSynopCodes(synopCodes: string[]): Promise<any[]> {
+    const decodedResults = await Promise.all(
+      synopCodes.map((code) => this.decodeSynop(code)),
+    );
+    return decodedResults;
+  }
+
+  //
+  async decodeLatestSynopFile(): Promise<any[]> {
+    const synopCodes = await this.extractSynopCodesFromFile();
+
+    if (!synopCodes || synopCodes.length === 0) {
+      console.warn('[SynopService] No synop codes found in latest file.');
+      return [];
+    }
+
+    const decoded = await this.decodeMultipleSynopCodes(synopCodes);
+
+    return decoded;
   }
 
   // Merg and Fetch New Data On DB
