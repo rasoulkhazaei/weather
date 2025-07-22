@@ -18,7 +18,7 @@ export class SynopService {
     return await this.synopRepository.find();
   }
 
-  // Get Report by id (Real Time Data)
+  // Get Report by station_no (Real Time Data)
   async findByStationNumber(station_no: number): Promise<Synop[]> {
     const synopData = await this.synopRepository.find({
       where: { station_no },
@@ -66,7 +66,10 @@ export class SynopService {
     });
   }
 
-  // Decode Synop data (one file)
+  //
+  //
+  //
+  // Decode Synop data (just one synop data)
   decodeSynop(synopCode: string): Promise<any> {
     if (!synopCode || synopCode === 'undefined') {
       return Promise.reject(
@@ -108,13 +111,24 @@ export class SynopService {
           reject(`Failed to parse JSON: ${parseError}`);
         }
       });
+      /*
+      const list = [list of station_no]
+      const stationNo = result.station_id
+      if (stationNo === list[]){
+      [get other data from the station table (from same station_no)]
+      [save on the result + data from station]
+      }
+      consol.log(`invalid station_id for this synop Data ${stationNo}`) 
+
+      */
     });
   }
 
+  // Make synop code readable for other functions
   async extractSynopCodesFromFile() {
     const allContent = await this.fileReaderService.getLatestFileData();
     const synopCodes = allContent
-      .split('\n') // \r\n
+      .split('\n') // \r\t
       .map((line) => line.trim())
       .filter((line) => line !== '');
     return synopCodes;
@@ -127,7 +141,8 @@ export class SynopService {
     return decodedResults;
   }
 
-  //
+  /* Using "decodeMultipleSynopCodes" method to 
+  decode latest data in local "Havabin" file */
   async decodeLatestSynopFile(): Promise<any[]> {
     const synopCodes = await this.extractSynopCodesFromFile();
 
@@ -142,4 +157,12 @@ export class SynopService {
   }
 
   // Merg and Fetch New Data On DB
+  async mergeDataAndSaveOnDatabase() {
+    const synopData = await this.decodeLatestSynopFile();
+    if (!synopData || synopData.length === 0) {
+      console.warn('[SynopService] No synop codes found in latest file.');
+    }
+
+    return console.log(synopData);
+  }
 }
