@@ -4,12 +4,18 @@ import { spawn } from 'child_process';
 import * as path from 'path';
 import { Synop } from 'src/entities/synop.entity';
 import { Repository } from 'typeorm';
+import { Report } from '../entities/report.entity';
+import { PeriodReport } from '../entities/period-report.entity';
 
 @Injectable()
 export class SynopService {
   constructor(
     @InjectRepository(Synop)
     private readonly synopRepository: Repository<Synop>,
+    @InjectRepository(Report)
+    private reportRepository: Repository<Report>,
+    @InjectRepository(PeriodReport)
+    private periodReportRepository: Repository<PeriodReport>,
   ) {}
   // Get All Reports (Real Time Data)
   async findAll(): Promise<Synop[]> {
@@ -64,6 +70,25 @@ export class SynopService {
         }
       });
     });
+  }
+
+  async saveParsedSynop(parsed: any) {
+    // Save to Report (append-only)
+    const reportEntity = this.reportRepository.create({
+      stationId: parsed.stationId,
+      reportTime: parsed.reportTime,
+      rawText: parsed.rawText,
+      type: 'synop',
+    });
+    await this.reportRepository.save(reportEntity);
+    // Upsert to PeriodReport (delete old, insert new)
+    await this.periodReportRepository.delete({ stationId: parsed.stationId, type: 'synop' });
+    const periodReport = this.periodReportRepository.create({
+      stationId: parsed.stationId,
+      reportTime: parsed.reportTime,
+      type: 'synop',
+    });
+    await this.periodReportRepository.save(periodReport);
   }
 }
 

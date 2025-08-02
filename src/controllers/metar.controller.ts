@@ -55,31 +55,9 @@ export class MetarController {
       const result = await this.metarService.parseAndSaveAllMetars();
       return res.status(200).json({ success: true, data: result });
     } catch (error) {
-      return res.status(500).json({ success: false, message: 'Failed to parse and save METARs.' });
+      return res
+        .status(500)
+        .json({ success: false, message: 'Failed to parse and save METARs.' });
     }
-  }
-
-  // Get all METARs (was /report)
-  @Get()
-  async getAllMetars() {
-    return this.metarService.getAllMetars();
-  }
-
-  // Read all Columns names (reimplemented)
-  @Get('columns-name')
-  async getColumns() {
-    return this.metarService.getAllColumnsList();
-  }
-
-  // Read all data for inputed station (reimplemented)
-  @Get(':stationId')
-  async findOne(@Param('stationId') stationId: string) {
-    return this.metarService.findByStationId(stationId);
-  }
-
-  // Read all data from inputed column(s) (reimplemented)
-  @Post('columns-data')
-  async getColumnDataByName(@Body() body: GetColumnDataDto) {
-    return this.metarService.getColumnDataByName(body.columnNames);
   }
 }

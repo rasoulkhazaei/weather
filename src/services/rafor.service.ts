@@ -5,6 +5,9 @@ import { Rafor } from '../entities/rafor.entity';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { ConfigService } from '@nestjs/config';
+import { Report } from '../entities/report.entity';
+import { PeriodReport } from '../entities/period-report.entity';
 
 @Injectable()
 export class RaforService {
@@ -14,6 +17,11 @@ export class RaforService {
     constructor(
         @InjectRepository(Rafor)
         private raforRepository: Repository<Rafor>,
+        private configService: ConfigService, // Inject ConfigService
+        @InjectRepository(Report)
+        private reportRepository: Repository<Report>,
+        @InjectRepository(PeriodReport)
+        private periodReportRepository: Repository<PeriodReport>,
     ) {
         // Start the initial parsing
         this.parseAndSaveAllRafors();
@@ -35,6 +43,9 @@ export class RaforService {
     async parseAndSaveAllRafors(): Promise<Rafor[]> {
         const rafors: Rafor[] = [];
         const seen = new Set<string>(); // type_number_time for deduplication
+        const validCheck = String(this.configService.get('RAFOR_VALID_CHECK')).toLowerCase() === 'true';
+        const validationTime = Number(this.configService.get('RAFOR_VALIDATION_TIME')) || 3600;
+        const now = Date.now();
 
         try {
             const files = fs.readdirSync(this.raforFolder)
@@ -101,6 +112,20 @@ export class RaforService {
                         if (seen.has(key)) continue;
                         seen.add(key);
 
+                        // VALID_CHECK logic
+                        const reportTimeMs = reportTime.getTime();
+                        if (validCheck) {
+                          const diffSeconds = Math.abs(now - reportTimeMs) / 1000;
+                          if (diffSeconds > validationTime) {
+                            fs.appendFileSync(path.join(this.raforFolder, 'skipped.log'), `[${new Date().toISOString()}] [SKIP] RAFOR outside validation window: reportTime ${reportTime.toISOString()}, reason: outside validation window (${validationTime}s)\n`);
+                            continue;
+                          } else {
+                            fs.appendFileSync(path.join(this.raforFolder, 'skipped.log'), `[${new Date().toISOString()}] [SAVE] RAFOR within validation window: reportTime: ${reportTime.toISOString()}\n`);
+                          }
+                        } else {
+                          fs.appendFileSync(path.join(this.raforFolder, 'skipped.log'), `[${new Date().toISOString()}] [SAVE] (validCheck=false) Saving RAFOR: reportTime: ${reportTime.toISOString()}\n`);
+                        }
+
                         const rafor = this.raforRepository.create({
                             reportTime,
                             rawtext: reportContent,
@@ -108,6 +133,23 @@ export class RaforService {
                         });
 
                         rafors.push(rafor);
+
+                        // Save to Report (append-only)
+                        const reportEntity = this.reportRepository.create({
+                            stationId: regionId,
+                            reportTime,
+                            rawText: reportContent,
+                            type: 'rafor',
+                        });
+                        await this.reportRepository.save(reportEntity);
+                        // Upsert to PeriodReport (delete old, insert new)
+                        await this.periodReportRepository.delete({ stationId: regionId, type: 'rafor' });
+                        const periodReport = this.periodReportRepository.create({
+                            stationId: regionId,
+                            reportTime,
+                            type: 'rafor',
+                        });
+                        await this.periodReportRepository.save(periodReport);
                     } catch (error) {
                         continue;
                     }

@@ -9,6 +9,8 @@ import { IMetar, parseMetar as parseMetarString } from 'metar-taf-parser';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindOptionsWhere } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
+import { Report } from '../entities/report.entity';
+import { PeriodReport } from '../entities/period-report.entity';
 
 interface CloudData {
   type: string;
@@ -17,13 +19,18 @@ interface CloudData {
 
 @Injectable()
 export class MetarService {
-  private tafReports: Map<string, { timestamp: number, content: string }[]> = new Map();
+  private tafReports: Map<string, { timestamp: number; content: string }[]> =
+    new Map();
   private lastProcessedFiles: Set<string> = new Set();
   constructor(
     @InjectRepository(Metar)
     private metarRepository: Repository<Metar>,
     @InjectRepository(Station)
     private stationRepository: Repository<Station>,
+    @InjectRepository(Report)
+    private reportRepository: Repository<Report>,
+    @InjectRepository(PeriodReport)
+    private periodReportRepository: Repository<PeriodReport>,
     private readonly configService: ConfigService,
   ) {
     // Start the initial parsing
@@ -34,14 +41,18 @@ export class MetarService {
   async checkForNewMetars() {
     console.log('Checking for new METAR files...');
     const metarsFolderPath = path.resolve(__dirname, '../../havabin/met');
-    const metarFiles = fs.readdirSync(metarsFolderPath).filter(file => /^\d+$/.test(file));
-    
-    const newFiles = metarFiles.filter(file => !this.lastProcessedFiles.has(file));
-    
+    const metarFiles = fs
+      .readdirSync(metarsFolderPath)
+      .filter((file) => /^\d+$/.test(file));
+
+    const newFiles = metarFiles.filter(
+      (file) => !this.lastProcessedFiles.has(file),
+    );
+
     if (newFiles.length > 0) {
       console.log(`Found ${newFiles.length} new METAR files to process`);
       await this.parseAndSaveAllMetars();
-      newFiles.forEach(file => this.lastProcessedFiles.add(file));
+      newFiles.forEach((file) => this.lastProcessedFiles.add(file));
     } else {
       console.log('No new METAR files found');
     }
@@ -49,46 +60,56 @@ export class MetarService {
 
   private async loadTafReports(): Promise<void> {
     const tafFolderPath = path.resolve(__dirname, '../../havabin/taf');
-    const tafFiles = fs.readdirSync(tafFolderPath).filter(file => /^\d+$/.test(file));
+    const tafFiles = fs
+      .readdirSync(tafFolderPath)
+      .filter((file) => /^\d+$/.test(file));
 
     for (const fileName of tafFiles) {
       try {
         const filePath = path.join(tafFolderPath, fileName);
         const content = fs.readFileSync(filePath, 'utf-8');
-        const tafReports = content.split(/\r?\n/).reduce((acc: string[], line: string) => {
-          if (line.startsWith('TAF')) {
-            acc.push(line);
-          } else if (acc.length > 0 && line.trim()) {
-            acc[acc.length - 1] += '\n' + line;
-          }
-          return acc;
-        }, []);
+        const tafReports = content
+          .split(/\r?\n/)
+          .reduce((acc: string[], line: string) => {
+            if (line.startsWith('TAF')) {
+              acc.push(line);
+            } else if (acc.length > 0 && line.trim()) {
+              acc[acc.length - 1] += '\n' + line;
+            }
+            return acc;
+          }, []);
 
         // Parse the file name timestamp (YYMMDDHH format)
         const year = 2000 + parseInt(fileName.substring(0, 2));
         const month = parseInt(fileName.substring(2, 4)) - 1; // JavaScript months are 0-based
         const day = parseInt(fileName.substring(4, 6));
         const hour = parseInt(fileName.substring(6, 8));
-        const fileTimestamp = new Date(Date.UTC(year, month, day, hour)).getTime() / 1000;
+        const fileTimestamp =
+          new Date(Date.UTC(year, month, day, hour)).getTime() / 1000;
 
         for (const report of tafReports) {
           const parts = report.split(' ');
           if (parts.length >= 2) {
             const stationId = parts[1];
-            
+
             if (!this.tafReports.has(stationId)) {
               this.tafReports.set(stationId, []);
             }
-            this.tafReports.get(stationId)?.push({ timestamp: fileTimestamp, content: report });
+            this.tafReports
+              .get(stationId)
+              ?.push({ timestamp: fileTimestamp, content: report });
           }
         }
-    } catch (error) {
+      } catch (error) {
         console.error(`Error processing TAF file ${fileName}:`, error);
       }
     }
   }
 
-  private findClosestTaf(stationId: string, metarTimestamp: number): string | null {
+  private findClosestTaf(
+    stationId: string,
+    metarTimestamp: number,
+  ): string | null {
     const stationTafs = this.tafReports.get(stationId);
     if (!stationTafs?.length) return null;
 
@@ -101,30 +122,49 @@ export class MetarService {
 
     const closestTaf = sortedTafs[0];
     // Only return TAF if it's within 6 hours (21600000 milliseconds) of the METAR
-    return Math.abs(closestTaf.timestamp - metarTimestamp) <= 21600 ? closestTaf.content : null;
+    return Math.abs(closestTaf.timestamp - metarTimestamp) <= 21600
+      ? closestTaf.content
+      : null;
   }
 
   async parseAndSaveAllMetars(): Promise<Metar[]> {
     const metarsFolderPath = path.resolve(__dirname, '../../havabin/met');
-    const metarFiles = fs.readdirSync(metarsFolderPath).filter(file => /^\d+$/.test(file));
+    const metarFiles = fs
+      .readdirSync(metarsFolderPath)
+      .filter((file) => /^\d+$/.test(file));
     const parsedMetars: Metar[] = [];
 
     await this.loadTafReports();
 
     // Read validation and threshold times from env
-    const validationTime = Number(this.configService.get('METAR_VALIDATION_TIME')) || 3600;
-    const thresholdTime = Number(this.configService.get('METAR_TRESHOLD_TIME')) || 600;
-    const validCheck = String(this.configService.get('VALID_CHECK')).toLowerCase() === 'true';
+    const validationTime =
+      Number(this.configService.get('METAR_VALIDATION_TIME')) || 3600;
+    const thresholdTime =
+      Number(this.configService.get('METAR_TRESHOLD_TIME')) || 600;
+    const validCheck =
+      String(this.configService.get('VALID_CHECK')).toLowerCase() === 'true';
     const now = Date.now();
     const skipLogPath = path.resolve(metarsFolderPath, 'skipped.log');
-    console.log('[DEBUG] VALID_CHECK:', validCheck, 'METAR_VALIDATION_TIME:', validationTime, 'now:', new Date(now).toISOString());
-    fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [DEBUG] VALID_CHECK: ${validCheck}, METAR_VALIDATION_TIME: ${validationTime}, now: ${new Date(now).toISOString()}\n`);
+    console.log(
+      '[DEBUG] VALID_CHECK:',
+      validCheck,
+      'METAR_VALIDATION_TIME:',
+      validationTime,
+      'now:',
+      new Date(now).toISOString(),
+    );
+    fs.appendFileSync(
+      skipLogPath,
+      `[${new Date().toISOString()}] [DEBUG] VALID_CHECK: ${validCheck}, METAR_VALIDATION_TIME: ${validationTime}, now: ${new Date(now).toISOString()}\n`,
+    );
 
     for (const fileName of metarFiles) {
       try {
         const filePath = path.join(metarsFolderPath, fileName);
         const data = fs.readFileSync(filePath, 'utf-8');
-        const metarLines = data.split(/\r?\n/).filter(line => line.startsWith('METAR'));
+        const metarLines = data
+          .split(/\r?\n/)
+          .filter((line) => line.startsWith('METAR'));
 
         for (const line of metarLines) {
           try {
@@ -137,51 +177,90 @@ export class MetarService {
             // Extract the minute from the METAR message
             const timestampMatch = line.match(/(\d{6})Z/);
             if (!timestampMatch) continue;
-            
+
             const timestampStr = timestampMatch[1];
             const metarDay = parseInt(timestampStr.substring(0, 2));
             const metarHour = parseInt(timestampStr.substring(2, 4));
             const metarMinute = parseInt(timestampStr.substring(4, 6));
-            
+
             // Create the report date using the file timestamp for year/month and METAR for day/hour/minute
-            const reportDate = new Date(Date.UTC(year, month, metarDay, metarHour, metarMinute));
+            const reportDate = new Date(
+              Date.UTC(year, month, metarDay, metarHour, metarMinute),
+            );
 
             // Only save if reportTime is within METAR_VALIDATION_TIME seconds of now
             const diffSeconds = Math.abs(now - reportDate.getTime()) / 1000;
-            fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [DEBUG] file: ${fileName}, reportTime: ${reportDate.toISOString()}, now: ${new Date(now).toISOString()}, diffSeconds: ${diffSeconds}\n`);
+            fs.appendFileSync(
+              skipLogPath,
+              `[${new Date().toISOString()}] [DEBUG] file: ${fileName}, reportTime: ${reportDate.toISOString()}, now: ${new Date(now).toISOString()}, diffSeconds: ${diffSeconds}\n`,
+            );
             if (validCheck) {
               if (diffSeconds > validationTime) {
                 // Log to skipped.log instead of terminal
-                fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [SKIP] METAR outside validation window: ${fileName}, reportTime ${reportDate.toISOString()}, reason: outside validation window (${validationTime}s)\n`);
+                fs.appendFileSync(
+                  skipLogPath,
+                  `[${new Date().toISOString()}] [SKIP] METAR outside validation window: ${fileName}, reportTime ${reportDate.toISOString()}, reason: outside validation window (${validationTime}s)\n`,
+                );
                 continue;
               } else {
-                fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [SAVE] METAR within validation window: ${fileName}, reportTime: ${reportDate.toISOString()}\n`);
+                fs.appendFileSync(
+                  skipLogPath,
+                  `[${new Date().toISOString()}] [SAVE] METAR within validation window: ${fileName}, reportTime: ${reportDate.toISOString()}\n`,
+                );
               }
             } else {
-              fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [SAVE] (validCheck=false) Saving METAR: ${fileName}, reportTime: ${reportDate.toISOString()}\n`);
+              fs.appendFileSync(
+                skipLogPath,
+                `[${new Date().toISOString()}] [SAVE] (validCheck=false) Saving METAR: ${fileName}, reportTime: ${reportDate.toISOString()}\n`,
+              );
             }
 
-            const metarData = await this.parseMetarLine(line.trim(), reportDate.getTime() / 1000);
+            const metarData = await this.parseMetarLine(
+              line.trim(),
+              reportDate.getTime() / 1000,
+            );
             if (!metarData) {
-              fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [SKIP] parseMetarLine returned undefined for line: ${line}\n`);
+              fs.appendFileSync(
+                skipLogPath,
+                `[${new Date().toISOString()}] [SKIP] parseMetarLine returned undefined for line: ${line}\n`,
+              );
             }
             if (metarData) {
-              metarData.tafor = this.findClosestTaf(metarData.stationId, reportDate.getTime() / 1000) || 'NO DATA';
-              fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [SAVE] Attempting to save METAR: ${JSON.stringify(metarData)}\n`);
+              metarData.tafor =
+                this.findClosestTaf(
+                  metarData.stationId,
+                  reportDate.getTime() / 1000,
+                ) || 'NO DATA';
+              fs.appendFileSync(
+                skipLogPath,
+                `[${new Date().toISOString()}] [SAVE] Attempting to save METAR: ${JSON.stringify(metarData)}\n`,
+              );
               try {
                 const savedMetar = await this.metarRepository.save(metarData);
                 parsedMetars.push(savedMetar);
-                fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [SAVE] Success: ${savedMetar.id}\n`);
+                fs.appendFileSync(
+                  skipLogPath,
+                  `[${new Date().toISOString()}] [SAVE] Success: ${savedMetar.id}\n`,
+                );
               } catch (err) {
-                fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [ERROR] Failed to save METAR: ${err} ${JSON.stringify(metarData)}\n`);
+                fs.appendFileSync(
+                  skipLogPath,
+                  `[${new Date().toISOString()}] [ERROR] Failed to save METAR: ${err} ${JSON.stringify(metarData)}\n`,
+                );
               }
             }
           } catch (error) {
-            fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [ERROR] Error parsing line from file ${fileName}: ${line} ${error}\n`);
+            fs.appendFileSync(
+              skipLogPath,
+              `[${new Date().toISOString()}] [ERROR] Error parsing line from file ${fileName}: ${line} ${error}\n`,
+            );
           }
         }
       } catch (error) {
-        fs.appendFileSync(skipLogPath, `[${new Date().toISOString()}] [ERROR] Error processing file ${fileName}: ${error}\n`);
+        fs.appendFileSync(
+          skipLogPath,
+          `[${new Date().toISOString()}] [ERROR] Error processing file ${fileName}: ${error}\n`,
+        );
       }
     }
 
@@ -249,15 +328,20 @@ export class MetarService {
           fs.appendFileSync(skipLogPath, logEntry);
         } else if (timeSinceReport > validationTime * 1000) {
           // Waiting for threshold, log to terminal only
-          console.log(`[METAR] Waiting threshold for station ${stationId} (time since report: ${Math.floor(timeSinceReport/1000)}s)`);
+          console.log(
+            `[METAR] Waiting threshold for station ${stationId} (time since report: ${Math.floor(timeSinceReport / 1000)}s)`,
+          );
         }
       }
     }
 
-    return parsedMetars.map(metar => this.parseJsonColumns(metar));
+    return parsedMetars.map((metar) => this.parseJsonColumns(metar));
   }
 
-  public async parseMetarLine(line: string, timestamp: number): Promise<Partial<Metar>> {
+  public async parseMetarLine(
+    line: string,
+    timestamp: number,
+  ): Promise<Partial<Metar>> {
     try {
       const parsedMetar = parseMetarString(line) as IMetar;
       if (!parsedMetar) return undefined;
@@ -276,12 +360,17 @@ export class MetarService {
         windSpeed: parsedMetar.wind?.speed || null,
         windGust: parsedMetar.wind?.gust || null,
         visibility: parsedMetar.visibility?.value || null,
-        pressure: parsedMetar.altimeter ? (parsedMetar.altimeter.value > 1000 ? parsedMetar.altimeter.value / 33.8639 : parsedMetar.altimeter.value) : null,
-        tafor: 'NO DATA'
+        pressure: parsedMetar.altimeter
+          ? parsedMetar.altimeter.value > 1000
+            ? parsedMetar.altimeter.value / 33.8639
+            : parsedMetar.altimeter.value
+          : null,
+        tafor: 'NO DATA',
       };
 
       try {
-        const stationData = await this.metarRepository.query(`
+        const stationData = await this.metarRepository.query(
+          `
           SELECT 
             CASE 
               WHEN ST_X(geom) = -999 AND ST_Y(geom) = -999 THEN 'NO DATA'
@@ -291,7 +380,9 @@ export class MetarService {
             station_name_farsi
           FROM station
           WHERE station_id = $1
-        `, [metar.stationId]);
+        `,
+          [metar.stationId],
+        );
 
         if (stationData?.length) {
           metar.geom = stationData[0].geom;
@@ -303,7 +394,10 @@ export class MetarService {
           metar.stationNameFarsi = 'unknown';
         }
       } catch (error) {
-        console.error(`Error fetching station data for ${metar.stationId}:`, error);
+        console.error(
+          `Error fetching station data for ${metar.stationId}:`,
+          error,
+        );
         metar.geom = 'NO DATA';
         metar.isCenter = false;
         metar.stationNameFarsi = 'unknown';
@@ -314,11 +408,14 @@ export class MetarService {
         const phenomenons = [];
         for (const condition of parsedMetar.weatherConditions) {
           for (const phenomenon of condition.phenomenons) {
-            const phenomenonData = await this.metarRepository.query(`
+            const phenomenonData = await this.metarRepository.query(
+              `
               SELECT phid1 as id, description, description_farsi as descriptionFarsi, icon
               FROM phenomenons
               WHERE phid1 = $1
-            `, [phenomenon]);
+            `,
+              [phenomenon],
+            );
 
             if (phenomenonData?.length) {
               phenomenons.push(phenomenonData[0]);
@@ -334,9 +431,9 @@ export class MetarService {
 
       // Only set cloud-based icon if no phenomena icon was set
       if (!metar.icon && parsedMetar.clouds?.length) {
-        const cloudData: CloudData[] = parsedMetar.clouds.map(cloud => ({
+        const cloudData: CloudData[] = parsedMetar.clouds.map((cloud) => ({
           type: cloud.quantity || '',
-          height: cloud.height || 0
+          height: cloud.height || 0,
         }));
         metar.clouds = JSON.stringify(cloudData);
 
@@ -348,7 +445,7 @@ export class MetarService {
           metar.icon = 'cloudy-2-day';
         } else if (cloudCover === 'BKN' || cloudCover === 'OVC') {
           metar.icon = 'cloudy-3-day';
-      } else {
+        } else {
           metar.icon = 'clear-day';
         }
       } else if (!metar.icon) {
@@ -413,7 +510,7 @@ export class MetarService {
   async getLatestMetarForStation(stationId: string): Promise<Metar | null> {
     const metar = await this.metarRepository.findOne({
       where: { stationId },
-      order: { reportTime: 'DESC' }
+      order: { reportTime: 'DESC' },
     });
     return metar ? this.parseJsonColumns(metar) : null;
   }
@@ -444,35 +541,47 @@ export class MetarService {
     if (criteria.startDate || criteria.endDate) {
       where.reportTime = Between(
         criteria.startDate || new Date(0),
-        criteria.endDate || new Date()
+        criteria.endDate || new Date(),
       );
     }
 
-    if (criteria.temperatureMin !== undefined || criteria.temperatureMax !== undefined) {
+    if (
+      criteria.temperatureMin !== undefined ||
+      criteria.temperatureMax !== undefined
+    ) {
       where.temperature = Between(
         criteria.temperatureMin ?? -100,
-        criteria.temperatureMax ?? 100
+        criteria.temperatureMax ?? 100,
       );
     }
 
-    if (criteria.windSpeedMin !== undefined || criteria.windSpeedMax !== undefined) {
+    if (
+      criteria.windSpeedMin !== undefined ||
+      criteria.windSpeedMax !== undefined
+    ) {
       where.windSpeed = Between(
         criteria.windSpeedMin ?? 0,
-        criteria.windSpeedMax ?? 1000
+        criteria.windSpeedMax ?? 1000,
       );
     }
 
-    if (criteria.visibilityMin !== undefined || criteria.visibilityMax !== undefined) {
+    if (
+      criteria.visibilityMin !== undefined ||
+      criteria.visibilityMax !== undefined
+    ) {
       where.visibility = Between(
         criteria.visibilityMin ?? 0,
-        criteria.visibilityMax ?? 100000
+        criteria.visibilityMax ?? 100000,
       );
     }
 
-    if (criteria.pressureMin !== undefined || criteria.pressureMax !== undefined) {
+    if (
+      criteria.pressureMin !== undefined ||
+      criteria.pressureMax !== undefined
+    ) {
       where.pressure = Between(
         criteria.pressureMin ?? 0,
-        criteria.pressureMax ?? 10000
+        criteria.pressureMax ?? 10000,
       );
     }
 
@@ -493,7 +602,7 @@ export class MetarService {
     }
 
     const results = await this.metarRepository.find({ where });
-    return results.map(metar => this.parseJsonColumns(metar));
+    return results.map((metar) => this.parseJsonColumns(metar));
   }
 
   // Get all METARs (was MetarReportService.findAll)
@@ -524,14 +633,19 @@ export class MetarService {
       throw new Error(`No column names specified!`);
     }
     const columns = await this.getAllColumnsList();
-    const invalidColumns = columnNames.filter((name) => !columns.includes(name));
+    const invalidColumns = columnNames.filter(
+      (name) => !columns.includes(name),
+    );
     if (invalidColumns.length > 0) {
       throw new Error(`Invalid columns: ${invalidColumns.join(', ')}`);
     }
-    const selectObject = columnNames.reduce((acc, columnName) => {
-      acc[columnName] = true;
-      return acc;
-    }, {} as Record<string, boolean>);
+    const selectObject = columnNames.reduce(
+      (acc, columnName) => {
+        acc[columnName] = true;
+        return acc;
+      },
+      {} as Record<string, boolean>,
+    );
     return this.metarRepository.find({ select: selectObject });
   }
 }
