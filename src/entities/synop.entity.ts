@@ -1,7 +1,7 @@
-import { Entity, PrimaryColumn, Column, Timestamp } from 'typeorm';
+import { Entity, PrimaryColumn, Column } from 'typeorm';
 import { Point } from 'geojson';
 
-@Entity('Synop')
+@Entity('synop')
 export class Synop {
   @PrimaryColumn()
   station_id: number;
