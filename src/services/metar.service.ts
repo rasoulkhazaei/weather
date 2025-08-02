@@ -262,7 +262,7 @@ export class MetarService {
     if (validCheck) {
       const allStations = await this.stationRepository.find();
       for (const station of allStations) {
-        const stationId = station.stationid;
+        const stationId = station.station_id;
         const latestMetar = await this.metarRepository.findOne({
           where: { stationId },
           order: { reportTime: 'DESC' },

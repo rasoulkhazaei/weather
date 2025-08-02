@@ -8,5 +8,6 @@ import { Station } from '../entities/station.entity';
   imports: [TypeOrmModule.forFeature([Station])],
   controllers: [StationController],
   providers: [StationService],
+  exports: [StationService],
 })
 export class StationsModule {}
