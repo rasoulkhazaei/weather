@@ -61,6 +61,14 @@ export class StationService {
     return station;
   }
 
+  // Get station_no List
+  async getStationNoList(): Promise<Station[]> {
+    const stationNoList = await this.stationRepository.find({
+      select: ['station_no'],
+    });
+    return stationNoList;
+  }
+
   // Update a station by stationno
   async update(
     station_no: number,

@@ -1,6 +1,13 @@
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  forwardRef,
+  Inject,
+  OnModuleInit,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { SynopService } from 'src/services/synop.service'; // آدرسش رو درست کن اگر لازم بود
 
 @Injectable()
 export class FileReaderService implements OnModuleInit, OnModuleDestroy {
@@ -11,6 +18,11 @@ export class FileReaderService implements OnModuleInit, OnModuleDestroy {
 
   private lastCheckedFiles: Set<string> = new Set();
   private fileCheckInterval: NodeJS.Timeout;
+
+  constructor(
+    @Inject(forwardRef(() => SynopService))
+    private readonly synopService: SynopService,
+  ) {}
 
   onModuleInit() {
     console.log('[FileReaderService] Service initialized.');
@@ -66,7 +78,18 @@ export class FileReaderService implements OnModuleInit, OnModuleDestroy {
         }),
       );
 
+      // به‌روزرسانی set فایل‌های دیده شده
       this.lastCheckedFiles = currentFiles;
+
+      // اجرای عملیات ذخیره اتومات روی دیتابیس
+      try {
+        await this.synopService.saveOnDatabase();
+        console.log(
+          '[FileReaderService] Synop data merged and saved successfully.',
+        );
+      } catch (error) {
+        console.error('[FileReaderService] Error saving synop data:', error);
+      }
 
       return contents.filter((content): content is string => content !== null);
     } catch (error) {
