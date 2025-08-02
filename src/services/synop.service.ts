@@ -1,8 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { spawn } from 'child_process';
 import * as path from 'path';
-import { Synop } from 'src/entities/synop.entity';
+import { Synop } from '../entities/synop.entity';
 import { Repository } from 'typeorm';
 import { Report } from '../entities/report.entity';
 import { PeriodReport } from '../entities/period-report.entity';
@@ -22,26 +22,46 @@ export class SynopService {
     return await this.synopRepository.find();
   }
 
-  // Get Report by id (Real Time Data)
+  // // Get Report by station_no (Real Time Data)
+  // async findByStationNumber(station_no: number): Promise<Synop[]> {
+  //   const synopData = await this.synopRepository.find({
+  //     where: { station_id },
+  //   });
+  //   if (!synopData) {
+  //     throw new NotFoundException('گزارش با این شماره ایستگاه یافت نشد!');
+  //   }
+  //   return synopData;
+  // }
 
   // Get Column List
+  async getAllColumnsList(): Promise<string[]> {
+    const metadata = this.synopRepository.metadata;
+    return metadata.columns.map((column) => column.propertyName);
+  }
 
   // Get Column(s) Data by Column Name(s)
+  async getColumnDataByName(columnNames: string[]): Promise<any[]> {
+    if (!columnNames || columnNames.length === 0) {
+      throw new NotFoundException(`نام ستون‌ مشخص نشده است!`);
+    }
 
-  // Decode Synop data into JSON Format
-  decodeSynop(synopCode: string): Promise<any> {
-    if (!synopCode || synopCode === 'undefined') {
-      return Promise.reject(
-        'synopCode is required and must be a valid string.',
+    const columns = await this.getAllColumnsList();
+    const invalidColumns = columnNames.filter(
+      (name) => !columns.includes(name),
+    );
+
+    if (invalidColumns.length > 0) {
+      throw new NotFoundException(
+        `ستون‌های نامعتبر: ${invalidColumns.join(', ')}`,
       );
     }
     return new Promise((resolve, reject) => {
       const scriptPath = path.resolve(
-        '/home/client122/Desktop/a-jose/weather/Production/1 july/src/scripts/decode_synop.py',
+        process.cwd(),
+        'src',
+        'scripts',
+        'decode_synop.py',
       );
-
-      console.log('Executing with spawn:', scriptPath);
-
       const pythonProcess = spawn('python3', [scriptPath, synopCode]);
 
       let stdoutData = '';
@@ -64,9 +84,10 @@ export class SynopService {
 
         try {
           const result = JSON.parse(stdoutData);
+          // console.log('Python script output:', result); // Uncomment for debugging
           resolve(result);
-        } catch (parseError) {
-          reject(`Failed to parse JSON: ${parseError}`);
+        } catch (err) {
+          reject(`Failed to parse JSON: ${err}`);
         }
       });
     });
@@ -91,17 +112,3 @@ export class SynopService {
     await this.periodReportRepository.save(periodReport);
   }
 }
-
-/*
-  // Get All Reports (Real Time Data)
-  async findAll(): Promise<Metar[]> {}
-
-  // Get Report by id (Real Time Data)
-  async findByStationId(stationId: string): Promise<Metar[]> {}
-
-  // Get Column List
-  async getAllColumnsList(): Promise<string[]> {}
-
-  // Get Column(s) Data by Column Name(s)
-  async getColumnDataByName(columnNames: string[]): Promise<any[]> {}
-  */
