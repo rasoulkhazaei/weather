@@ -21,7 +21,8 @@
     "import-phenomenons": "ts-node src/scripts/import-phenomenons.ts",
     "typeorm": "ts-node -r tsconfig-paths/register ./data-source.ts",
     "migration:generate": "ts-node ./node_modules/typeorm/cli.js migration:generate -d ./data-source.ts src/migrations/GeneratedMigration",
-    "migration:run": "ts-node ./node_modules/typeorm/cli.js migration:run -d ./data-source.ts"
+    "migration:run": "ts-node ./node_modules/typeorm/cli.js migration:run -d ./data-source.ts",
+    "migrate:local-config": "node scripts/migrate-to-local-config.js"
   },
   "dependencies": {
     "@nestjs/axios": "^4.0.0",
@@ -39,7 +40,6 @@
     "child_process": "^1.0.2",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
-    "cloud-config-client": "^1.6.2",
     "csv-parse": "^5.6.0",
     "geojson": "^0.5.0",
     "json2csv": "^6.0.0-alpha.2",

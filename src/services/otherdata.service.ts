@@ -5,6 +5,9 @@ import { OtherData } from '../entities/otherdata.entity';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { ConfigService } from '@nestjs/config';
+import { Report } from '../entities/report.entity';
+import { PeriodReport } from '../entities/period-report.entity';
 
 @Injectable()
 export class OtherDataService {
@@ -15,6 +18,11 @@ export class OtherDataService {
     constructor(
         @InjectRepository(OtherData)
         private otherDataRepository: Repository<OtherData>,
+        private configService: ConfigService, // Inject ConfigService
+        @InjectRepository(Report)
+        private reportRepository: Repository<Report>,
+        @InjectRepository(PeriodReport)
+        private periodReportRepository: Repository<PeriodReport>,
     ) {
         // Start the initial parsing
         this.parseAndSaveAllReports();
@@ -57,6 +65,9 @@ export class OtherDataService {
 
     async parseAndSaveAllReports(): Promise<OtherData[]> {
         const savedReports: OtherData[] = [];
+        const validCheck = String(this.configService.get('OTHERDATA_VALID_CHECK')).toLowerCase() === 'true';
+        const validationTime = Number(this.configService.get('OTHERDATA_VALIDATION_TIME')) || 3600;
+        const now = Date.now();
 
         try {
             // Process SIGMET reports
@@ -117,6 +128,36 @@ export class OtherDataService {
 
                         // Find a unique report time
                         const reportTime = await this.findUniqueReportTime('sigmet', baseReportTime);
+
+                        // VALID_CHECK logic for SIGMET
+                        const reportTimeMs = reportTime.getTime();
+                        if (validCheck) {
+                          const diffSeconds = Math.abs(now - reportTimeMs) / 1000;
+                          if (diffSeconds > validationTime) {
+                            fs.appendFileSync(path.join(this.sigFolder, 'skipped.log'), `[${new Date().toISOString()}] [SKIP] SIGMET outside validation window: reportTime ${reportTime.toISOString()}, reason: outside validation window (${validationTime}s)\n`);
+                            continue;
+                          } else {
+                            fs.appendFileSync(path.join(this.sigFolder, 'skipped.log'), `[${new Date().toISOString()}] [SAVE] SIGMET within validation window: reportTime: ${reportTime.toISOString()}\n`);
+                          }
+                        } else {
+                          fs.appendFileSync(path.join(this.sigFolder, 'skipped.log'), `[${new Date().toISOString()}] [SAVE] (validCheck=false) Saving SIGMET: reportTime: ${reportTime.toISOString()}\n`);
+                        }
+
+                        // For SIGMET
+                        const reportEntity = this.reportRepository.create({
+                            stationId: undefined,
+                            reportTime,
+                            rawText: reportContent,
+                            type: 'sigmet',
+                        });
+                        await this.reportRepository.save(reportEntity);
+                        await this.periodReportRepository.delete({ stationId: undefined, type: 'sigmet' });
+                        const periodReport = this.periodReportRepository.create({
+                            stationId: undefined,
+                            reportTime,
+                            type: 'sigmet',
+                        });
+                        await this.periodReportRepository.save(periodReport);
 
                         const report = this.otherDataRepository.create({
                             type: 'sigmet',
@@ -191,6 +232,36 @@ export class OtherDataService {
 
                         // Find a unique report time
                         const reportTime = await this.findUniqueReportTime('airmet', baseReportTime);
+
+                        // VALID_CHECK logic for AIRMET
+                        const reportTimeMsAir = reportTime.getTime();
+                        if (validCheck) {
+                          const diffSeconds = Math.abs(now - reportTimeMsAir) / 1000;
+                          if (diffSeconds > validationTime) {
+                            fs.appendFileSync(path.join(this.airFolder, 'skipped.log'), `[${new Date().toISOString()}] [SKIP] AIRMET outside validation window: reportTime ${reportTime.toISOString()}, reason: outside validation window (${validationTime}s)\n`);
+                            continue;
+                          } else {
+                            fs.appendFileSync(path.join(this.airFolder, 'skipped.log'), `[${new Date().toISOString()}] [SAVE] AIRMET within validation window: reportTime: ${reportTime.toISOString()}\n`);
+                          }
+                        } else {
+                          fs.appendFileSync(path.join(this.airFolder, 'skipped.log'), `[${new Date().toISOString()}] [SAVE] (validCheck=false) Saving AIRMET: reportTime: ${reportTime.toISOString()}\n`);
+                        }
+
+                        // For AIRMET
+                        const reportEntityAir = this.reportRepository.create({
+                            stationId: undefined,
+                            reportTime,
+                            rawText: reportContent,
+                            type: 'airmet',
+                        });
+                        await this.reportRepository.save(reportEntityAir);
+                        await this.periodReportRepository.delete({ stationId: undefined, type: 'airmet' });
+                        const periodReportAir = this.periodReportRepository.create({
+                            stationId: undefined,
+                            reportTime,
+                            type: 'airmet',
+                        });
+                        await this.periodReportRepository.save(periodReportAir);
 
                         const report = this.otherDataRepository.create({
                             type: 'airmet',

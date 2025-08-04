@@ -9,6 +9,8 @@ import { IMetar, parseMetar as parseMetarString } from 'metar-taf-parser';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindOptionsWhere } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
+import { Report } from '../entities/report.entity';
+import { PeriodReport } from '../entities/period-report.entity';
 
 interface CloudData {
   type: string;
@@ -25,6 +27,10 @@ export class MetarService {
     private metarRepository: Repository<Metar>,
     @InjectRepository(Station)
     private stationRepository: Repository<Station>,
+    @InjectRepository(Report)
+    private reportRepository: Repository<Report>,
+    @InjectRepository(PeriodReport)
+    private periodReportRepository: Repository<PeriodReport>,
     private readonly configService: ConfigService,
   ) {
     // Start the initial parsing
@@ -262,7 +268,7 @@ export class MetarService {
     if (validCheck) {
       const allStations = await this.stationRepository.find();
       for (const station of allStations) {
-        const stationId = station.station_id;
+        const stationId = station.stationid;
         const latestMetar = await this.metarRepository.findOne({
           where: { stationId },
           order: { reportTime: 'DESC' },

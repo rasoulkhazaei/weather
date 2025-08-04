@@ -19,6 +19,8 @@ import { OtherDataModule } from './modules/otherdata.module';
 import { RaforModule } from './modules/rafor.module';
 import { TaforModule } from './modules/tafor.module';
 import { WarningModule } from './modules/warning.module';
+import { BoltanModule } from './modules/boltan.module';
+import { FashaBoltanModule } from './modules/fasha-boltan.module';
 
 @Global()
 @Module({
@@ -37,6 +39,8 @@ import { WarningModule } from './modules/warning.module';
     TaforModule,
     WarningModule,
     MetarReportModule,
+    BoltanModule,
+    FashaBoltanModule,
   ],
   providers: [
     {
