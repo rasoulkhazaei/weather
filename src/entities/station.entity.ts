@@ -28,7 +28,7 @@ export class Station {
   is_center: boolean;
 
   // Latitude of Station
-  @Column({ type: 'double precision' })
+  @Column({ name: 'lat', type: 'double precision' })
   lat: number;
 
   // Longitude of Station

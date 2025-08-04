@@ -2,12 +2,12 @@ import { Entity, Column, PrimaryColumn } from 'typeorm';
 
 @Entity('rafor')
 export class Rafor {
-  @PrimaryColumn()
-  regionid: string;
+    @PrimaryColumn()
+    regionid: string;
 
-  @PrimaryColumn()
-  reportTime: Date;
+    @PrimaryColumn()
+    reportTime: Date;
 
-  @Column({ type: 'text' })
-  rawtext: string;
-}
+    @Column({ type: 'text' })
+    rawtext: string;
+} 

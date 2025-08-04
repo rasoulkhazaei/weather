@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Warning } from '../entities/warning.entity';
+import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -14,6 +15,7 @@ export class WarningService {
   constructor(
     @InjectRepository(Warning)
     private warningRepository: Repository<Warning>,
+    private configService: ConfigService,
   ) {
     // Start the initial parsing
     this.parseAndSaveAllWarnings();
@@ -88,6 +90,10 @@ export class WarningService {
 
   async parseAndSaveAllWarnings(): Promise<Warning[]> {
     const warnings: Warning[] = [];
+    // Custom valid check logic
+    const validCheck = String(this.configService.get('WARNING_VALID_CHECK')).toLowerCase() === 'true';
+    const validationTime = Number(this.configService.get('WARNING_VALIDATION_TIME')) || 3600;
+    const now = Date.now();
 
     try {
       const files = fs.readdirSync(this.warningFolder);
@@ -155,6 +161,15 @@ export class WarningService {
             const validTime = validLine
               ? this.parseValidTime(validLine, reportTime)
               : reportTime;
+            // VALID_CHECK logic
+            const reportTimeMs = reportTime.getTime();
+            if (validCheck) {
+              const diffSeconds = Math.abs(now - reportTimeMs) / 1000;
+              if (diffSeconds > validationTime) {
+                fs.appendFileSync(path.join(this.warningFolder, 'skipped.log'), `[${new Date().toISOString()}] [SKIP] WARNING outside validation window: reportTime ${reportTime.toISOString()}, reason: outside validation window (${validationTime}s)\n`);
+                continue;
+              }
+            }
 
             // Get only the warning content (from WARNING line to =)
             const warningStartIndex = lines.findIndex((line) =>

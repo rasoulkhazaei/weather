@@ -5,6 +5,9 @@ import { Tafor } from '../entities/tafor.entity';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { ConfigService } from '@nestjs/config';
+import { Report } from '../entities/report.entity';
+import { PeriodReport } from '../entities/period-report.entity';
 
 @Injectable()
 export class TaforService {
@@ -14,6 +17,11 @@ export class TaforService {
     constructor(
         @InjectRepository(Tafor)
         private taforRepository: Repository<Tafor>,
+        private configService: ConfigService, // Inject ConfigService
+        @InjectRepository(Report)
+        private reportRepository: Repository<Report>,
+        @InjectRepository(PeriodReport)
+        private periodReportRepository: Repository<PeriodReport>,
     ) {
         // Start the initial parsing
         this.parseAndSaveAllTafors();
@@ -34,6 +42,9 @@ export class TaforService {
     async parseAndSaveAllTafors(): Promise<Tafor[]> {
         try {
             const parsedTafors: Tafor[] = [];
+            const validCheck = String(this.configService.get('TAFOR_VALID_CHECK')).toLowerCase() === 'true';
+            const validationTime = Number(this.configService.get('TAFOR_VALIDATION_TIME')) || 3600;
+            const now = Date.now();
             const files = fs.readdirSync(this.taforFolder)
                 .filter(file => {
                     const filePath = path.join(this.taforFolder, file);
@@ -99,12 +110,43 @@ export class TaforService {
                             tafor.reportTime = reportDate;
                             tafor.rawText = report;
 
+                            // VALID_CHECK logic
+                            const reportTimeMs = reportDate.getTime();
+                            if (validCheck) {
+                              const diffSeconds = Math.abs(now - reportTimeMs) / 1000;
+                              if (diffSeconds > validationTime) {
+                                fs.appendFileSync(path.join(this.taforFolder, 'skipped.log'), `[${new Date().toISOString()}] [SKIP] TAFOR outside validation window: reportTime ${reportDate.toISOString()}, reason: outside validation window (${validationTime}s)\n`);
+                                continue;
+                              } else {
+                                fs.appendFileSync(path.join(this.taforFolder, 'skipped.log'), `[${new Date().toISOString()}] [SAVE] TAFOR within validation window: reportTime: ${reportDate.toISOString()}\n`);
+                              }
+                            } else {
+                              fs.appendFileSync(path.join(this.taforFolder, 'skipped.log'), `[${new Date().toISOString()}] [SAVE] (validCheck=false) Saving TAFOR: reportTime: ${reportDate.toISOString()}\n`);
+                            }
+
                             try {
                                 const savedTafor = await this.taforRepository.save(tafor);
                                 parsedTafors.push(savedTafor);
                             } catch (error) {
                                 continue;
                             }
+
+                            // Save to Report (append-only)
+                            const reportEntity = this.reportRepository.create({
+                                stationId,
+                                reportTime: reportDate,
+                                rawText: report,
+                                type: 'tafor',
+                            });
+                            await this.reportRepository.save(reportEntity);
+                            // Upsert to PeriodReport (delete old, insert new)
+                            await this.periodReportRepository.delete({ stationId, type: 'tafor' });
+                            const periodReport = this.periodReportRepository.create({
+                                stationId,
+                                reportTime: reportDate,
+                                type: 'tafor',
+                            });
+                            await this.periodReportRepository.save(periodReport);
                         }
                     } catch (error) {
                         continue;
