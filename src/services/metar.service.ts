@@ -9,8 +9,6 @@ import { IMetar, parseMetar as parseMetarString } from 'metar-taf-parser';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindOptionsWhere } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
-import { Report } from '../entities/report.entity';
-import { PeriodReport } from '../entities/period-report.entity';
 
 interface CloudData {
   type: string;
@@ -27,10 +25,6 @@ export class MetarService {
     private metarRepository: Repository<Metar>,
     @InjectRepository(Station)
     private stationRepository: Repository<Station>,
-    @InjectRepository(Report)
-    private reportRepository: Repository<Report>,
-    @InjectRepository(PeriodReport)
-    private periodReportRepository: Repository<PeriodReport>,
     private readonly configService: ConfigService,
   ) {
     // Start the initial parsing
@@ -40,7 +34,7 @@ export class MetarService {
   @Cron(CronExpression.EVERY_10_MINUTES)
   async checkForNewMetars() {
     console.log('Checking for new METAR files...');
-    const metarsFolderPath = path.resolve(__dirname, '../../havabin/met');
+    const metarsFolderPath = path.resolve(process.cwd(), 'havabin/met');
     const metarFiles = fs
       .readdirSync(metarsFolderPath)
       .filter((file) => /^\d+$/.test(file));
@@ -59,7 +53,7 @@ export class MetarService {
   }
 
   private async loadTafReports(): Promise<void> {
-    const tafFolderPath = path.resolve(__dirname, '../../havabin/taf');
+    const tafFolderPath = path.resolve(process.cwd(), 'havabin/taf');
     const tafFiles = fs
       .readdirSync(tafFolderPath)
       .filter((file) => /^\d+$/.test(file));
@@ -128,7 +122,7 @@ export class MetarService {
   }
 
   async parseAndSaveAllMetars(): Promise<Metar[]> {
-    const metarsFolderPath = path.resolve(__dirname, '../../havabin/met');
+    const metarsFolderPath = path.resolve(process.cwd(), 'havabin/met');
     const metarFiles = fs
       .readdirSync(metarsFolderPath)
       .filter((file) => /^\d+$/.test(file));
@@ -171,8 +165,6 @@ export class MetarService {
             // Parse the file name timestamp (YYMMDDHH format)
             const year = 2000 + parseInt(fileName.substring(0, 2));
             const month = parseInt(fileName.substring(2, 4)) - 1; // JavaScript months are 0-based
-            const day = parseInt(fileName.substring(4, 6));
-            const hour = parseInt(fileName.substring(6, 8));
 
             // Extract the minute from the METAR message
             const timestampMatch = line.match(/(\d{6})Z/);
@@ -268,14 +260,14 @@ export class MetarService {
     if (validCheck) {
       const allStations = await this.stationRepository.find();
       for (const station of allStations) {
-        const stationId = station.stationid;
+        const stationId = station.station_id;
         const latestMetar = await this.metarRepository.findOne({
           where: { stationId },
           order: { reportTime: 'DESC' },
         });
         if (!latestMetar) {
           // No METAR at all, set to missing immediately and log to file
-          let saveObj = {
+          const saveObj = {
             stationId: stationId || 'unknown',
             rawText: '',
             reportTime: new Date(),
@@ -303,7 +295,7 @@ export class MetarService {
         const reportTimeMs = new Date(latestMetar.reportTime).getTime();
         const timeSinceReport = now - reportTimeMs;
         if (timeSinceReport > (validationTime + thresholdTime) * 1000) {
-          let saveObj = {
+          const saveObj = {
             stationId: stationId || 'unknown',
             rawText: latestMetar.rawText || '',
             reportTime: new Date(),
@@ -487,7 +479,7 @@ export class MetarService {
     if (metar.phenomenons && typeof metar.phenomenons === 'string') {
       try {
         metar.phenomenons = JSON.parse(metar.phenomenons);
-      } catch (e) {
+      } catch {
         metar.phenomenons = '[]';
       }
     }
@@ -495,7 +487,7 @@ export class MetarService {
     if (metar.clouds && typeof metar.clouds === 'string') {
       try {
         metar.clouds = JSON.parse(metar.clouds);
-      } catch (e) {
+      } catch {
         metar.clouds = '[]';
       }
     }

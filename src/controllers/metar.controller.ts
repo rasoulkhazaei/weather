@@ -54,7 +54,7 @@ export class MetarController {
     try {
       const result = await this.metarService.parseAndSaveAllMetars();
       return res.status(200).json({ success: true, data: result });
-    } catch (error) {
+    } catch {
       return res
         .status(500)
         .json({ success: false, message: 'Failed to parse and save METARs.' });

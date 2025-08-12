@@ -1,4 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 
 @Entity('metar')
@@ -7,7 +13,12 @@ export class Metar {
   @ApiProperty()
   id: number;
 
-  @Column({ name: 'stationId', type: 'varchar', nullable: false, default: 'unknown' })
+  @Column({
+    name: 'stationId',
+    type: 'varchar',
+    nullable: false,
+    default: 'unknown',
+  })
   @ApiProperty({ nullable: false })
   stationId: string;
 
@@ -19,15 +30,30 @@ export class Metar {
   @ApiProperty({ nullable: true })
   reportTime: Date;
 
-  @Column({ name: 'phenomenons', type: 'jsonb', nullable: false, default: () => "'[]'::jsonb" })
+  @Column({
+    name: 'phenomenons',
+    type: 'jsonb',
+    nullable: false,
+    default: () => "'[]'::jsonb",
+  })
   @ApiProperty({ type: String })
   phenomenons: string;
 
-  @Column({ name: 'clouds', type: 'jsonb', nullable: false, default: () => "'[]'::jsonb" })
+  @Column({
+    name: 'clouds',
+    type: 'jsonb',
+    nullable: false,
+    default: () => "'[]'::jsonb",
+  })
   @ApiProperty({ type: String })
   clouds: string;
 
-  @Column({ name: 'isCenter', type: 'boolean', nullable: false, default: false })
+  @Column({
+    name: 'isCenter',
+    type: 'boolean',
+    nullable: false,
+    default: false,
+  })
   @ApiProperty()
   isCenter: boolean;
 
@@ -35,19 +61,34 @@ export class Metar {
   @ApiProperty()
   isCAVOK: boolean;
 
-  @Column({ name: 'stationNameFarsi', type: 'varchar', nullable: false, default: 'unknown' })
+  @Column({
+    name: 'stationNameFarsi',
+    type: 'varchar',
+    nullable: false,
+    default: 'unknown',
+  })
   @ApiProperty()
   stationNameFarsi: string;
 
-  @Column({ name: 'icon', type: 'varchar', nullable: false, default: 'clear-day' })
+  @Column({
+    name: 'icon',
+    type: 'varchar',
+    nullable: false,
+    default: 'clear-day',
+  })
   @ApiProperty()
   icon: string;
 
-  @Column({ name: 'tafor', type: 'varchar', nullable: false, default: 'NO DATA' })
+  @Column({
+    name: 'tafor',
+    type: 'varchar',
+    nullable: false,
+    default: 'NO DATA',
+  })
   @ApiProperty()
   tafor: string;
 
-  @Column({ name: 'geom', type: 'text', nullable: false })
+  @Column({ name: 'geom', type: 'text' })
   @ApiProperty({ nullable: false })
   geom: string;
 
@@ -79,11 +120,19 @@ export class Metar {
   @ApiProperty({ nullable: true })
   pressure: number;
 
-  @CreateDateColumn({ name: 'createdAt', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @CreateDateColumn({
+    name: 'createdAt',
+    type: 'timestamp',
+    default: () => 'CURRENT_TIMESTAMP',
+  })
   @ApiProperty()
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updatedAt', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @UpdateDateColumn({
+    name: 'updatedAt',
+    type: 'timestamp',
+    default: () => 'CURRENT_TIMESTAMP',
+  })
   @ApiProperty()
   updatedAt: Date;
 }

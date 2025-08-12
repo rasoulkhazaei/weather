@@ -1,11 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 import { BootstrapModule } from './bootstrap/bootstrap.module';
-import {
-  APP_FILTER,
-  // APP_INTERCEPTOR
-} from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { HttpExceptionFilter } from './common/exceptions/http-exception.filter';
-// import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { MetarModule } from './modules/metar.module';
 import { GeojsonModule } from './modules/geojson.module';
 // import { PeriodReportModule } from './modules/period-report.module';
@@ -21,11 +18,23 @@ import { TaforModule } from './modules/tafor.module';
 import { WarningModule } from './modules/warning.module';
 import { BoltanModule } from './modules/boltan.module';
 import { FashaBoltanModule } from './modules/fasha-boltan.module';
+import { PendagModule } from './modules/pendag.module';
+import { ReportRequestModule } from './modules/report-request.module';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { RequestLog } from './entities/request-log.entity';
+import { Boltan5dModule } from './modules/boltan-5d.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { LookupModule } from './modules/lookup.module';
+import { UploadModule } from './modules/upload.module';
+import { UnifiedReportsModule } from './modules/unified-reports.module';
+import { PdfModule } from './modules/pdf.module';
 
 @Global()
 @Module({
   imports: [
     BootstrapModule,
+    ScheduleModule.forRoot(),
+    TypeOrmModule.forFeature([RequestLog]),
     MetarModule,
     GeojsonModule,
     // PeriodReportModule,
@@ -41,16 +50,23 @@ import { FashaBoltanModule } from './modules/fasha-boltan.module';
     MetarReportModule,
     BoltanModule,
     FashaBoltanModule,
+    PendagModule,
+    ReportRequestModule,
+    Boltan5dModule,
+    LookupModule,
+    UploadModule,
+    UnifiedReportsModule,
+    PdfModule,
   ],
   providers: [
     {
       provide: APP_FILTER,
       useClass: HttpExceptionFilter,
     },
-    // {
-    //   provide: APP_INTERCEPTOR,
-    //   useClass: LoggingInterceptor,
-    // },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: LoggingInterceptor,
+    },
   ],
   exports: [BootstrapModule],
 })

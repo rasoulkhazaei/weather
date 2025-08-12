@@ -5,11 +5,9 @@ import { MetarService } from '../services/metar.service';
 import { MetarController } from '../controllers/metar.controller';
 import { Station } from '../entities/station.entity';
 import { MetarReportService } from 'src/services/metar.report.service';
-import { Report } from '../entities/report.entity';
-import { PeriodReport } from '../entities/period-report.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Metar, Station, Report, PeriodReport])],
+  imports: [TypeOrmModule.forFeature([Metar, Station])],
   providers: [MetarService, MetarReportService],
   controllers: [MetarController],
   exports: [MetarService],

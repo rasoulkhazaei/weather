@@ -5,9 +5,9 @@ import { WarningService } from '../services/warning.service';
 import { WarningController } from '../controllers/warning.controller';
 
 @Module({
-    imports: [TypeOrmModule.forFeature([Warning])],
-    providers: [WarningService],
-    controllers: [WarningController],
-    exports: [WarningService],
+  imports: [TypeOrmModule.forFeature([Warning])],
+  providers: [WarningService],
+  controllers: [WarningController],
+  exports: [WarningService],
 })
-export class WarningModule {} 
+export class WarningModule {}

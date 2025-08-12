@@ -24,11 +24,26 @@ export class Boltan {
   // Weather Data - JSON object with region IDs as keys
   // Structure: { "region_id": { "day1": { "temp_high": 24, "temp_low": 17, "weather_description": "..." }, ... } }
   @Column({ type: 'json', nullable: true })
-  weather_data: Record<string, {
-    day1: { temp_high: number; temp_low: number; weather_description: string };
-    day2: { temp_high: number; temp_low: number; weather_description: string };
-    day3: { temp_high: number; temp_low: number; weather_description: string };
-  }>;
+  weather_data: Record<
+    string,
+    {
+      day1: {
+        temp_high: number;
+        temp_low: number;
+        weather_description: string;
+      };
+      day2: {
+        temp_high: number;
+        temp_low: number;
+        weather_description: string;
+      };
+      day3: {
+        temp_high: number;
+        temp_low: number;
+        weather_description: string;
+      };
+    }
+  >;
 
   // Metadata
   @Column()

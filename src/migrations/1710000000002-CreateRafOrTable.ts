@@ -1,10 +1,10 @@
-import { MigrationInterface, QueryRunner } from "typeorm";
+import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class CreateRafOrTable1710000000002 implements MigrationInterface {
-    name = 'CreateRafOrTable1710000000002'
+  name = 'CreateRafOrTable1710000000002';
 
-    public async up(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
             CREATE TABLE IF NOT EXISTS public.rafor
             (
                 "reportTime" timestamp without time zone NOT NULL,
@@ -13,9 +13,9 @@ export class CreateRafOrTable1710000000002 implements MigrationInterface {
             )
             TABLESPACE pg_default;
         `);
-    }
+  }
 
-    public async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`DROP TABLE IF EXISTS public.rafor`);
-    }
-} 
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DROP TABLE IF EXISTS public.rafor`);
+  }
+}

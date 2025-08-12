@@ -1,37 +1,60 @@
-import { Controller, Get, Post, Body } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+} from '@nestjs/common';
 import { SynopService } from '../services/synop.service';
 
+// For more Readablity , Numbers added for each method (also in service file)
 @Controller('synop')
 export class SynopController {
   constructor(private readonly synopService: SynopService) {}
 
-  // Get Real-Time Data
-  @Get('report')
-  async decodeLatestFile() {
-    return await this.synopService.decodeLatestSynopFile();
+  // 1 - Get Realtime Data (Latest Data from synop Table)
+  @Get('latest')
+  latestSynopData() {
+    return this.synopService.latestSynopData();
   }
 
-  // Get by station nomber
-  // @Get({ station_no })
-
-  // Get columns name
-  @Get('columns-name')
-  getAllColumnsList() {
-    return this.synopService.getAllColumnsList();
+  // 2 - Get Realtime Data By station ID
+  @Get('latest/:station_id')
+  findSingleSynopDataByStationId(@Param('station_id') station_id: number) {
+    return this.synopService.findSingleSynopDataByStationId(station_id);
   }
 
-  // Decode a single synop code
-  @Post('decode')
-  decode(@Body('synopCode') synopCode: string) {
-    return this.synopService.decodeSynop(synopCode);
+  // 3 - Get log(historic) Data By station ID
+  @Get('log/:station_id')
+  getLogDataByStationId(@Param('station_id') station_id: number) {
+    return this.synopService.getLogDataByStationId(station_id);
   }
 
-  /*
-  @Post('columns-data')
+  // 4 - Get columns name
+  @Get('latest-columns-name')
+  getAllSynopColumnsList() {
+    return this.synopService.getAllSynopColumnsList();
+  }
 
-  
+  // 5 - Get synop-log Table Column's Names
+  @Get('log-columns-name')
+  getAllSynopLogColumnsList() {
+    return this.synopService.getAllSynopLogColumnsList();
+  }
 
-  @Get('log')
+  // 6 - Receive Latest Data By Custom Filters
+  // @Post('Latest')
 
-  */
+  // 7 - Receive Log (Hitoric) Data By Custom Filters
+  // @Post('log')
+
+  // 8 - add a single synop code by user
+  @Post('single-code')
+  async addSingleSynop(@Body('synopCode') synopCode: string) {
+    if (!synopCode) {
+      throw new BadRequestException('کد سینوپ الزامی است');
+    }
+    return this.synopService.saveSingleSynopCode(synopCode);
+  }
 }

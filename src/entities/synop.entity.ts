@@ -82,4 +82,7 @@ export class Synop {
 
   @Column({ type: 'int', nullable: true })
   precipitation_24h_time_before_obs: number;
+
+  @Column({ nullable: true })
+  raw_text: string;
 }

@@ -1,10 +1,10 @@
-import { MigrationInterface, QueryRunner } from "typeorm";
+import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class CreateWarningTable1710000000001 implements MigrationInterface {
-    name = 'CreateWarningTable1710000000001'
+  name = 'CreateWarningTable1710000000001';
 
-    public async up(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
             CREATE TABLE IF NOT EXISTS public.warning
             (
                 "reportTime" timestamp without time zone NOT NULL,
@@ -15,9 +15,9 @@ export class CreateWarningTable1710000000001 implements MigrationInterface {
             )
             TABLESPACE pg_default;
         `);
-    }
+  }
 
-    public async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`DROP TABLE IF EXISTS public.warning`);
-    }
-} 
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DROP TABLE IF EXISTS public.warning`);
+  }
+}

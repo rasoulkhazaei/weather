@@ -1,11 +1,11 @@
-import { MigrationInterface, QueryRunner } from "typeorm";
+import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class MetarMigration1718880000000 implements MigrationInterface {
-    name = 'MetarMigration1718880000000'
+  name = 'MetarMigration1718880000000';
 
-    public async up(queryRunner: QueryRunner): Promise<void> {
-        // Create metar table if it doesn't exist
-        await queryRunner.query(`
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    // Create metar table if it doesn't exist
+    await queryRunner.query(`
             CREATE TABLE IF NOT EXISTS metar (
                 id SERIAL PRIMARY KEY,
                 "stationId" varchar NOT NULL DEFAULT 'unknown',
@@ -31,23 +31,23 @@ export class MetarMigration1718880000000 implements MigrationInterface {
             );
         `);
 
-        // Create indexes for better query performance
-        await queryRunner.query(`
+    // Create indexes for better query performance
+    await queryRunner.query(`
             CREATE INDEX IF NOT EXISTS idx_metar_stationId ON metar("stationId");
             CREATE INDEX IF NOT EXISTS idx_metar_reportTime ON metar("reportTime");
             CREATE INDEX IF NOT EXISTS idx_metar_isCAVOK ON metar("isCAVOK");
         `);
-    }
+  }
 
-    public async down(queryRunner: QueryRunner): Promise<void> {
-        // Drop indexes first
-        await queryRunner.query(`
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    // Drop indexes first
+    await queryRunner.query(`
             DROP INDEX IF EXISTS idx_metar_stationId;
             DROP INDEX IF EXISTS idx_metar_reportTime;
             DROP INDEX IF EXISTS idx_metar_isCAVOK;
         `);
 
-        // Drop the table
-        await queryRunner.query(`DROP TABLE IF EXISTS metar;`);
-    }
+    // Drop the table
+    await queryRunner.query(`DROP TABLE IF EXISTS metar;`);
+  }
 }
