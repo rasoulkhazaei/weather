@@ -9,6 +9,8 @@ import { IMetar, parseMetar as parseMetarString } from 'metar-taf-parser';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindOptionsWhere } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
+import { ReportLogService } from '../common/services/report-log.service';
+import { ValidationWindowService } from '../common/services/validation-window.service';
 
 interface CloudData {
   type: string;
@@ -25,7 +27,9 @@ export class MetarService {
     private metarRepository: Repository<Metar>,
     @InjectRepository(Station)
     private stationRepository: Repository<Station>,
-    private readonly configService: ConfigService,
+      private readonly configService: ConfigService,
+      private readonly reportLogService: ReportLogService,
+      private readonly validationWindowService: ValidationWindowService,
   ) {
     // Start the initial parsing
     this.parseAndSaveAllMetars();
@@ -130,17 +134,13 @@ export class MetarService {
 
     await this.loadTafReports();
 
-    // Read validation and threshold times from env
-    const validationTime =
-      Number(this.configService.get('METAR_VALIDATION_TIME')) || 3600;
-    const thresholdTime =
-      Number(this.configService.get('METAR_TRESHOLD_TIME')) || 600;
-    const validCheck =
-      String(this.configService.get('VALID_CHECK')).toLowerCase() === 'true';
+    // Centralized validation config
+    const { validCheck, validationTimeSeconds: validationTime, thresholdTimeSeconds: thresholdTime } =
+      this.validationWindowService.getConfigFor('metar');
     const now = Date.now();
     const skipLogPath = path.resolve(metarsFolderPath, 'skipped.log');
     console.log(
-      '[DEBUG] VALID_CHECK:',
+      '[DEBUG] METAR_VALID_CHECK:',
       validCheck,
       'METAR_VALIDATION_TIME:',
       validationTime,
@@ -149,7 +149,7 @@ export class MetarService {
     );
     fs.appendFileSync(
       skipLogPath,
-      `[${new Date().toISOString()}] [DEBUG] VALID_CHECK: ${validCheck}, METAR_VALIDATION_TIME: ${validationTime}, now: ${new Date(now).toISOString()}\n`,
+      `[${new Date().toISOString()}] [DEBUG] METAR_VALID_CHECK: ${validCheck}, METAR_VALIDATION_TIME: ${validationTime}, now: ${new Date(now).toISOString()}\n`,
     );
 
     for (const fileName of metarFiles) {
@@ -180,14 +180,13 @@ export class MetarService {
               Date.UTC(year, month, metarDay, metarHour, metarMinute),
             );
 
-            // Only save if reportTime is within METAR_VALIDATION_TIME seconds of now
             const diffSeconds = Math.abs(now - reportDate.getTime()) / 1000;
             fs.appendFileSync(
               skipLogPath,
               `[${new Date().toISOString()}] [DEBUG] file: ${fileName}, reportTime: ${reportDate.toISOString()}, now: ${new Date(now).toISOString()}, diffSeconds: ${diffSeconds}\n`,
             );
             if (validCheck) {
-              if (diffSeconds > validationTime) {
+              if (!this.validationWindowService.shouldAccept('metar', reportDate, now)) {
                 // Log to skipped.log instead of terminal
                 fs.appendFileSync(
                   skipLogPath,
@@ -229,6 +228,15 @@ export class MetarService {
               );
               try {
                 const savedMetar = await this.metarRepository.save(metarData);
+                // Log to report_log
+                await this.reportLogService.log({
+                  type: 'metar',
+                  stationId: savedMetar.stationId,
+                  reportTime: savedMetar.reportTime,
+                  rawText: savedMetar.rawText,
+                  jsonData: savedMetar as any,
+                  source: 'parse',
+                });
                 parsedMetars.push(savedMetar);
                 fs.appendFileSync(
                   skipLogPath,

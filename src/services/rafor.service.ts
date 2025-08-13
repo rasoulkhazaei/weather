@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ReportLogService } from '../common/services/report-log.service';
+import { ValidationWindowService } from '../common/services/validation-window.service';
 import { Repository } from 'typeorm';
 import { Rafor } from '../entities/rafor.entity';
 import * as fs from 'fs';
@@ -14,6 +16,8 @@ export class RaforService {
   constructor(
     @InjectRepository(Rafor)
     private raforRepository: Repository<Rafor>,
+      private readonly reportLogService: ReportLogService,
+      private readonly validationWindowService: ValidationWindowService,
   ) {
     // Start the initial parsing
     this.parseAndSaveAllRafors();
@@ -39,6 +43,7 @@ export class RaforService {
   async parseAndSaveAllRafors(): Promise<Rafor[]> {
     const rafors: Rafor[] = [];
     const seen = new Set<string>(); // type_number_time for deduplication
+    const now = Date.now();
 
     try {
       const files = fs.readdirSync(this.raforFolder).filter((file) => {
@@ -83,11 +88,13 @@ export class RaforService {
             const month = file.substring(2, 4);
 
             const reportTime = new Date(
-              parseInt(year),
-              parseInt(month) - 1,
-              parseInt(day),
-              parseInt(hour),
-              parseInt(minute),
+              Date.UTC(
+                parseInt(year),
+                parseInt(month) - 1,
+                parseInt(day),
+                parseInt(hour),
+                parseInt(minute),
+              ),
             );
 
             // Get only the report content (from ARFOR line to =)
@@ -119,6 +126,10 @@ export class RaforService {
               regionid: regionId,
             });
 
+            if (!this.validationWindowService.shouldAccept('rafor', reportTime, now)) {
+              continue;
+            }
+
             rafors.push(rafor);
           } catch {
             continue;
@@ -127,7 +138,17 @@ export class RaforService {
       }
 
       if (rafors.length > 0) {
-        await this.raforRepository.save(rafors);
+        const saved = await this.raforRepository.save(rafors);
+        for (const r of saved) {
+          await this.reportLogService.log({
+            type: 'rafor',
+            regionId: r.regionid,
+            reportTime: r.reportTime,
+            rawText: r.rawtext,
+            jsonData: r as any,
+            source: 'parse',
+          });
+        }
       }
 
       return rafors;

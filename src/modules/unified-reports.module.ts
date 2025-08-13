@@ -19,6 +19,7 @@ import { MetarModule } from './metar.module';
 import { SynopModule } from './synop.module';
 import { BoltanModule } from './boltan.module';
 import { FashaBoltanModule } from './fasha-boltan.module';
+import { ReportLogModule } from './report-log.module';
 
 @Module({
   imports: [
@@ -41,9 +42,9 @@ import { FashaBoltanModule } from './fasha-boltan.module';
     SynopModule,
     BoltanModule,
     FashaBoltanModule,
+    ReportLogModule,
   ],
   controllers: [UnifiedReportsController],
   providers: [UnifiedReportsService],
 })
 export class UnifiedReportsModule {}
-

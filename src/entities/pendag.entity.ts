@@ -4,10 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
-  ManyToOne,
-  JoinColumn,
 } from 'typeorm';
-import { Station } from './station.entity';
 
 @Entity('pendag')
 export class Pendag {
@@ -38,7 +35,5 @@ export class Pendag {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 
-  @ManyToOne(() => Station, { eager: true })
-  @JoinColumn({ name: 'station_id', referencedColumnName: 'station_id' })
-  station: Station;
+  // Note: No foreign key constraint - stationId is stored as string and resolved manually
 }

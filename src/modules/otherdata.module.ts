@@ -3,9 +3,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { OtherData } from '../entities/otherdata.entity';
 import { OtherDataService } from '../services/otherdata.service';
 import { OtherDataController } from '../controllers/otherdata.controller';
+import { ReportLogModule } from './report-log.module';
+import { ValidationWindowModule } from './validation-window.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([OtherData])],
+  imports: [TypeOrmModule.forFeature([OtherData]), ReportLogModule, ValidationWindowModule],
   providers: [OtherDataService],
   controllers: [OtherDataController],
   exports: [OtherDataService],

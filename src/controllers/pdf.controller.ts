@@ -48,7 +48,11 @@ export class PdfController {
 
   @Get()
   @ApiOperation({ summary: 'List all PDF reports (optional filter by type)' })
-  @ApiQuery({ name: 'type', required: false, description: 'Filter by report type' })
+  @ApiQuery({
+    name: 'type',
+    required: false,
+    description: 'Filter by report type',
+  })
   list(@Query('type') type?: string) {
     const normalized = (type ?? '').trim();
     return this.pdfService.listPdfs(normalized || undefined);

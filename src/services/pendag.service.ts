@@ -3,6 +3,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ReportLogService } from '../common/services/report-log.service';
+import { ValidationWindowService } from '../common/services/validation-window.service';
 import { Repository } from 'typeorm';
 import { Pendag } from '../entities/pendag.entity';
 import { CreatePendagDto } from '../dto/create-pendag.dto';
@@ -18,6 +20,8 @@ export class PendagService {
     private pendagRepository: Repository<Pendag>,
     @InjectRepository(Station)
     private stationRepository: Repository<Station>,
+      private readonly reportLogService: ReportLogService,
+      private readonly validationWindowService: ValidationWindowService,
   ) {}
 
   // Parse pendag report files periodically
@@ -34,6 +38,7 @@ export class PendagService {
 
   async parseAndSaveAllPendags(): Promise<Pendag[]> {
     const saved: Pendag[] = [];
+    const now = Date.now();
     const folderPath = this.pendagFolder;
     if (!fs.existsSync(folderPath)) return saved;
 
@@ -53,6 +58,11 @@ export class PendagService {
         if (!header) continue;
         const parts = header.split(/\s+/);
         const stationId = parts[1];
+        const stationNo = parseInt(stationId, 10);
+        if (Number.isNaN(stationNo)) {
+          // Skip blocks with non-numeric station identifiers
+          continue;
+        }
         const timeMatch = header.match(/(\d{6})Z/);
         if (!timeMatch) continue;
         const t = timeMatch[1];
@@ -62,11 +72,7 @@ export class PendagService {
         const year = '20' + file.substring(0, 2);
         const month = file.substring(2, 4);
         const reportDate = new Date(
-          parseInt(year),
-          parseInt(month) - 1,
-          day,
-          hour,
-          minute,
+          Date.UTC(parseInt(year), parseInt(month) - 1, day, hour, minute),
         );
         const tempMatch = header.match(/TEMP\/(\-?\d{1,2})/);
         const temperature = tempMatch ? parseInt(tempMatch[1]) : null;
@@ -78,11 +84,15 @@ export class PendagService {
 
         // Resolve station names if exists
         const station = await this.stationRepository.findOne({
-          where: { station_id: stationId as any },
+          where: { station_no: stationNo },
         });
 
+        if (!this.validationWindowService.shouldAccept('pendag', reportDate, now)) {
+          continue;
+        }
+
         const entity = this.pendagRepository.create({
-          stationId: String(stationId),
+          stationId: stationId,
           stationName: station?.station_name || null,
           stationNameFarsi: station?.station_name_farsi || null,
           temperature: temperature as any,
@@ -90,6 +100,14 @@ export class PendagService {
           reporttime: reportDate,
         });
         const savedEntity = await this.pendagRepository.save(entity);
+        await this.reportLogService.log({
+          type: 'pendag',
+          stationId: savedEntity.stationId,
+          reportTime: savedEntity.reporttime,
+          rawText: savedEntity.otherdata,
+          jsonData: savedEntity as any,
+          source: 'parse',
+        });
         saved.push(savedEntity);
       }
     }
@@ -99,7 +117,7 @@ export class PendagService {
   async create(createPendagDto: CreatePendagDto): Promise<Pendag> {
     // Fetch station data from the station table
     const station = await this.stationRepository.findOne({
-      where: { station_id: createPendagDto.stationId },
+      where: { station_no: parseInt(createPendagDto.stationId) },
     });
 
     if (!station) {
@@ -110,9 +128,12 @@ export class PendagService {
 
     // Create the pendag record with station data
     const pendag = this.pendagRepository.create({
-      ...createPendagDto,
+      stationId: createPendagDto.stationId,
       stationName: station.station_name,
       stationNameFarsi: station.station_name_farsi,
+      otherdata: createPendagDto.otherdata,
+      temperature: createPendagDto.temperature,
+      reporttime: createPendagDto.reporttime ? new Date(createPendagDto.reporttime) : new Date(),
     });
 
     return await this.pendagRepository.save(pendag);
@@ -147,7 +168,7 @@ export class PendagService {
     // If stationId is being updated, fetch new station data
     if (updatePendagDto.stationId) {
       const station = await this.stationRepository.findOne({
-        where: { station_id: updatePendagDto.stationId },
+        where: { station_no: parseInt(updatePendagDto.stationId) },
       });
 
       if (!station) {

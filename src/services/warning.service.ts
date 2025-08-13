@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ReportLogService } from '../common/services/report-log.service';
+import { ValidationWindowService } from '../common/services/validation-window.service';
 import { Repository } from 'typeorm';
 import { Warning } from '../entities/warning.entity';
 import * as fs from 'fs';
@@ -14,6 +16,8 @@ export class WarningService {
   constructor(
     @InjectRepository(Warning)
     private warningRepository: Repository<Warning>,
+      private readonly reportLogService: ReportLogService,
+      private readonly validationWindowService: ValidationWindowService,
   ) {
     // Start the initial parsing
     this.parseAndSaveAllWarnings();
@@ -88,6 +92,7 @@ export class WarningService {
 
   async parseAndSaveAllWarnings(): Promise<Warning[]> {
     const warnings: Warning[] = [];
+    const now = Date.now();
 
     try {
       const files = fs.readdirSync(this.warningFolder);
@@ -136,11 +141,13 @@ export class WarningService {
             const month = file.substring(2, 4);
 
             const reportTime = new Date(
-              parseInt(year),
-              parseInt(month) - 1,
-              parseInt(day),
-              parseInt(hour),
-              parseInt(minute),
+              Date.UTC(
+                parseInt(year),
+                parseInt(month) - 1,
+                parseInt(day),
+                parseInt(hour),
+                parseInt(minute),
+              ),
             );
 
             // Find all OVER lines to get stations
@@ -180,11 +187,23 @@ export class WarningService {
               },
             });
 
+            if (!this.validationWindowService.shouldAccept('warning', reportTime, now)) {
+              continue;
+            }
+
             if (existingWarning) {
               // Update existing warning
               existingWarning.rawText = warningContent;
               existingWarning.validTime = validTime;
               await this.warningRepository.save(existingWarning);
+              await this.reportLogService.log({
+                type: 'warning',
+                reportTime: existingWarning.reportTime,
+                rawText: existingWarning.rawText,
+                stationId: existingWarning.stations,
+                jsonData: existingWarning as any,
+                source: 'parse',
+              });
               warnings.push(existingWarning);
             } else {
               // Create new warning
@@ -196,6 +215,14 @@ export class WarningService {
               });
 
               await this.warningRepository.save(warning);
+              await this.reportLogService.log({
+                type: 'warning',
+                reportTime: warning.reportTime,
+                rawText: warning.rawText,
+                stationId: warning.stations,
+                jsonData: warning as any,
+                source: 'parse',
+              });
               warnings.push(warning);
             }
           } catch (error) {

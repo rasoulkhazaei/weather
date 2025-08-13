@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ReportLogService } from '../common/services/report-log.service';
+import { ValidationWindowService } from '../common/services/validation-window.service';
 import { Repository } from 'typeorm';
 import { OtherData } from '../entities/otherdata.entity';
 import * as fs from 'fs';
@@ -15,6 +17,8 @@ export class OtherDataService {
   constructor(
     @InjectRepository(OtherData)
     private otherDataRepository: Repository<OtherData>,
+      private readonly reportLogService: ReportLogService,
+      private readonly validationWindowService: ValidationWindowService,
   ) {
     // Start the initial parsing
     this.parseAndSaveAllReports();
@@ -66,6 +70,7 @@ export class OtherDataService {
 
   async parseAndSaveAllReports(): Promise<OtherData[]> {
     const savedReports: OtherData[] = [];
+    const now = Date.now();
 
     try {
       // Process SIGMET reports
@@ -111,11 +116,13 @@ export class OtherDataService {
             const month = file.substring(2, 4);
 
             const baseReportTime = new Date(
-              parseInt(year),
-              parseInt(month) - 1,
-              parseInt(day),
-              parseInt(hour),
-              parseInt(minute),
+              Date.UTC(
+                parseInt(year),
+                parseInt(month) - 1,
+                parseInt(day),
+                parseInt(hour),
+                parseInt(minute),
+              ),
             );
 
             // Get only the report content (from SIGMET line to =)
@@ -138,6 +145,10 @@ export class OtherDataService {
               baseReportTime,
             );
 
+            if (!this.validationWindowService.shouldAccept('otherdata', reportTime, now)) {
+              continue;
+            }
+
             const report = this.otherDataRepository.create({
               type: 'sigmet',
               reportTime,
@@ -146,6 +157,14 @@ export class OtherDataService {
 
             // Save each report individually
             const savedReport = await this.otherDataRepository.save(report);
+            await this.reportLogService.log({
+              type: 'otherdata',
+              subtype: 'sigmet',
+              reportTime: savedReport.reportTime,
+              rawText: savedReport.rawText,
+              jsonData: savedReport as any,
+              source: 'parse',
+            });
             savedReports.push(savedReport);
           } catch {
             continue;
@@ -196,11 +215,13 @@ export class OtherDataService {
             const month = file.substring(2, 4);
 
             const baseReportTime = new Date(
-              parseInt(year),
-              parseInt(month) - 1,
-              parseInt(day),
-              parseInt(hour),
-              parseInt(minute),
+              Date.UTC(
+                parseInt(year),
+                parseInt(month) - 1,
+                parseInt(day),
+                parseInt(hour),
+                parseInt(minute),
+              ),
             );
 
             // Get only the report content (from AIRMET line to =)
@@ -223,6 +244,10 @@ export class OtherDataService {
               baseReportTime,
             );
 
+            if (!this.validationWindowService.shouldAccept('otherdata', reportTime, now)) {
+              continue;
+            }
+
             const report = this.otherDataRepository.create({
               type: 'airmet',
               reportTime,
@@ -231,6 +256,14 @@ export class OtherDataService {
 
             // Save each report individually
             const savedReport = await this.otherDataRepository.save(report);
+            await this.reportLogService.log({
+              type: 'otherdata',
+              subtype: 'airmet',
+              reportTime: savedReport.reportTime,
+              rawText: savedReport.rawText,
+              jsonData: savedReport as any,
+              source: 'parse',
+            });
             savedReports.push(savedReport);
           } catch {
             continue;

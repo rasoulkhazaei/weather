@@ -7,4 +7,3 @@ import { PdfService } from '../services/pdf.service';
   providers: [PdfService],
 })
 export class PdfModule {}
-

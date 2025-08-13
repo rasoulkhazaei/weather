@@ -27,6 +27,23 @@ export class MetarController {
     return this.metarReportService.findAll();
   }
 
+  @Get('parser')
+  @ApiResponse({
+    status: 200,
+    description: 'Parse METAR data',
+    type: [MetarDto],
+  })
+  async parseMetars(@Res() res: Response) {
+    try {
+      const result = await this.metarService.parseAndSaveAllMetars();
+      return res.status(200).json({ success: true, data: result });
+    } catch {
+      return res
+        .status(500)
+        .json({ success: false, message: 'Failed to parse and save METARs.' });
+    }
+  }
+
   // Read all data for inputed station
   @Get(':stationId')
   findOne(@Param('stationId') stationId: string) {
@@ -44,20 +61,4 @@ export class MetarController {
   retutn this.metarReportService.historyLog()
 }
   */
-  @Get('parser')
-  @ApiResponse({
-    status: 200,
-    description: 'Parse METAR data',
-    type: [MetarDto],
-  })
-  async parseMetars(@Res() res: Response) {
-    try {
-      const result = await this.metarService.parseAndSaveAllMetars();
-      return res.status(200).json({ success: true, data: result });
-    } catch {
-      return res
-        .status(500)
-        .json({ success: false, message: 'Failed to parse and save METARs.' });
-    }
-  }
 }

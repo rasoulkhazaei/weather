@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ReportLogService } from '../common/services/report-log.service';
+import { ValidationWindowService } from '../common/services/validation-window.service';
 import { Repository } from 'typeorm';
 import { Tafor } from '../entities/tafor.entity';
 import * as fs from 'fs';
@@ -14,6 +16,8 @@ export class TaforService {
   constructor(
     @InjectRepository(Tafor)
     private taforRepository: Repository<Tafor>,
+      private readonly reportLogService: ReportLogService,
+      private readonly validationWindowService: ValidationWindowService,
   ) {
     // Start the initial parsing
     this.parseAndSaveAllTafors();
@@ -38,6 +42,7 @@ export class TaforService {
   async parseAndSaveAllTafors(): Promise<Tafor[]> {
     try {
       const parsedTafors: Tafor[] = [];
+      const now = Date.now();
       const files = fs.readdirSync(this.taforFolder).filter((file) => {
         const filePath = path.join(this.taforFolder, file);
         return fs.statSync(filePath).isFile() && /^\d+$/.test(file);
@@ -78,11 +83,13 @@ export class TaforService {
               const month = file.substring(2, 4);
 
               const reportDate = new Date(
-                parseInt(year),
-                parseInt(month) - 1,
-                parseInt(day),
-                parseInt(hour),
-                parseInt(minute),
+                Date.UTC(
+                  parseInt(year),
+                  parseInt(month) - 1,
+                  parseInt(day),
+                  parseInt(hour),
+                  parseInt(minute),
+                ),
               );
 
               // Extract station ID from the TAF line
@@ -105,8 +112,20 @@ export class TaforService {
               tafor.reportTime = reportDate;
               tafor.rawText = report;
 
+              if (!this.validationWindowService.shouldAccept('tafor', reportDate, now)) {
+                continue;
+              }
+
               try {
                 const savedTafor = await this.taforRepository.save(tafor);
+                await this.reportLogService.log({
+                  type: 'tafor',
+                  stationId: savedTafor.stationId,
+                  reportTime: savedTafor.reportTime,
+                  rawText: savedTafor.rawText,
+                  jsonData: savedTafor as any,
+                  source: 'parse',
+                });
                 parsedTafors.push(savedTafor);
               } catch {
                 continue;

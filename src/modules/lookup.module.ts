@@ -28,3 +28,4 @@ import { Pendag } from '../entities/pendag.entity';
   providers: [LookupService],
 })
 export class LookupModule {}
+

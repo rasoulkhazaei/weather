@@ -28,6 +28,7 @@ import { LookupModule } from './modules/lookup.module';
 import { UploadModule } from './modules/upload.module';
 import { UnifiedReportsModule } from './modules/unified-reports.module';
 import { PdfModule } from './modules/pdf.module';
+import { ReportLogModule } from './modules/report-log.module';
 
 @Global()
 @Module({
@@ -57,6 +58,7 @@ import { PdfModule } from './modules/pdf.module';
     UploadModule,
     UnifiedReportsModule,
     PdfModule,
+    ReportLogModule,
   ],
   providers: [
     {

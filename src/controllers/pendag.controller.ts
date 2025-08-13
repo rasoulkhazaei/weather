@@ -19,6 +19,12 @@ import { ApiBody, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 export class PendagController {
   constructor(private readonly pendagService: PendagService) {}
 
+  @Post('parse')
+  @ApiOperation({ summary: 'Parse and save PENDAG reports from havabin/pendag' })
+  async parseAndSaveAll(): Promise<Pendag[]> {
+    return this.pendagService.parseAndSaveAllPendags();
+  }
+
   @Post()
   @ApiOperation({ summary: 'Create a Pendag record' })
   @ApiBody({

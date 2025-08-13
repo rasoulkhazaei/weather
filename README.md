@@ -82,6 +82,38 @@ $ npm run start:prod
 ```
 NOTE: there should be a folder called metar containing *.metar files in the main folder (make one if there isnt)
 
+## Validation and Threshold controls
+
+Environment variables control time-window validation for parsing jobs. Defaults are provided in `example.env`.
+
+- METAR_VALID_CHECK=true
+- METAR_VALIDATION_TIME=3600
+- METAR_TRESHOLD_TIME=600
+
+- TAFOR_VALID_CHECK=true
+- TAFOR_VALIDATION_TIME=3600
+- TAFOR_TRESHOLD_TIME=600
+
+- RAFOR_VALID_CHECK=true
+- RAFOR_VALIDATION_TIME=3600
+- RAFOR_TRESHOLD_TIME=600
+
+- OTHERDATA_VALID_CHECK=true
+- OTHERDATA_VALIDATION_TIME=3600
+- OTHERDATA_TRESHOLD_TIME=600
+
+- WARNING_VALID_CHECK=true
+- WARNING_VALIDATION_TIME=3600
+- WARNING_TRESHOLD_TIME=600
+
+- PENDAG_VALID_CHECK=true
+- PENDAG_VALIDATION_TIME=3600
+- PENDAG_TRESHOLD_TIME=600
+
+Behavior when VALID_CHECK=true:
+- If a report’s timestamp is older than VALIDATION_TIME seconds relative to now, it is skipped.
+- TRESHOLD_TIME is reserved for delayed/placeholder handling (mirrors METAR behavior; can be extended similarly per service if needed).
+
 ## Queries for Postgres
 
 adding geom column into station table

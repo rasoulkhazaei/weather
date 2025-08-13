@@ -1,6 +1,23 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { UnifiedReportsService } from '../services/unified-reports.service';
+import { REPORT_TYPES } from '../services/unified-reports.service';
 
 @ApiTags('Unified Reports')
 @Controller('reports')
@@ -32,6 +49,7 @@ export class UnifiedReportsController {
     schema: {
       example: {
         type: 'metar',
+        persist: true,
         payload: { lines: ['METAR OIII 091200Z ... ='] },
       },
     },
@@ -39,4 +57,42 @@ export class UnifiedReportsController {
   upload(@Body() body: any) {
     return this.unifiedService.upload(body);
   }
+
+  @Post('upload-file')
+  @ApiOperation({
+    summary: 'Upload a report file (multipart) and optionally persist',
+  })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage() }))
+  @ApiQuery({
+    name: 'type',
+    required: true,
+    example: 'metar',
+    description: 'Report type',
+    enum: REPORT_TYPES.filter(
+      (t) => ['metar', 'synop', 'tafor', 'rafor', 'otherdata', 'warning', 'pendag'].includes(t),
+    ),
+  })
+  @ApiQuery({ name: 'persist', required: false, example: false, description: 'Save to DB (default: true)' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  uploadFile(
+    @UploadedFile() file: Express.Multer.File,
+    @Query('type') type?: string,
+    @Query('persist') persist?: string,
+  ) {
+    const t = (type || '').trim() as any;
+    return this.unifiedService.uploadFromFile({
+      type: t || undefined,
+      persist: String(persist || '').toLowerCase() === 'true',
+      file,
+    });
+  }
 }
+
