@@ -26,7 +26,10 @@ import { Boltan5dModule } from './modules/boltan-5d.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { LookupModule } from './modules/lookup.module';
 import { UploadModule } from './modules/upload.module';
-import { UnifiedReportsModule } from './modules/unified-reports.module';
+import { ReportsLookupModule } from './modules/reports-lookup.module';
+import { ReportsUploadModule } from './modules/reports-upload.module';
+import { ReportsFileUploadModule } from './modules/reports-file-upload.module';
+import { ReportsGeneratorModule } from './modules/reports-generator.module';
 import { PdfModule } from './modules/pdf.module';
 import { ReportLogModule } from './modules/report-log.module';
 
@@ -56,7 +59,10 @@ import { ReportLogModule } from './modules/report-log.module';
     Boltan5dModule,
     LookupModule,
     UploadModule,
-    UnifiedReportsModule,
+    ReportsLookupModule,
+    ReportsUploadModule,
+    ReportsFileUploadModule,
+    ReportsGeneratorModule,
     PdfModule,
     ReportLogModule,
   ],
