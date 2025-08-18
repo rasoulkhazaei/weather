@@ -19,9 +19,9 @@ export class ReportsGeneratorService {
     try {
       const scriptPath = path.resolve(process.cwd(), 'src', 'scripts', 'generate_example_reports.py');
       
-      // Build command arguments
+      // Build command arguments - always use the correct havabin path
       const args: string[] = [];
-      if (options.base) args.push('--base', options.base);
+      // Don't pass --base, let the script use its default path
       if (options.stations) args.push('--stations', options.stations);
       if (options.region) args.push('--region', options.region);
       if (options.warnMinutes) args.push('--warn-minutes', options.warnMinutes.toString());

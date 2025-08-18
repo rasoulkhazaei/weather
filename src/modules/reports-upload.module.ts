@@ -18,6 +18,7 @@ import { Boltan5D } from '../entities/boltan-5d.entity';
 import { Station } from '../entities/station.entity';
 import { Region } from '../entities/region.entity';
 import { MetarFromSynop } from '../entities/metar.from.synop.entity';
+import { MetarLog } from '../entities/metar-log.entity';
 import { MetarService } from '../services/metar.service';
 import { SynopService } from '../services/synop.service';
 import { BoltanService } from '../services/boltan.service';
@@ -26,6 +27,7 @@ import { FileReaderService } from '../services/file-reader.service';
 import { StationService } from '../services/station.service';
 import { ReportLogModule } from './report-log.module';
 import { ValidationWindowModule } from './validation-window.module';
+import { FilterModule } from './filter.module';
 
 @Module({
   imports: [
@@ -46,9 +48,11 @@ import { ValidationWindowModule } from './validation-window.module';
       Station,
       Region,
       MetarFromSynop,
+      MetarLog,
     ]),
     ReportLogModule,
     ValidationWindowModule,
+    FilterModule,
   ],
   controllers: [ReportsUploadController],
   providers: [

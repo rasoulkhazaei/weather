@@ -8,7 +8,7 @@ import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 export class OtherDataController {
   constructor(private readonly otherDataService: OtherDataService) {}
 
-  @Post('parse')
+  @Get('parse')
   @ApiOperation({ summary: 'Parse and save SIGMET/AIRMET reports' })
   async parseAndSaveAllReports(): Promise<OtherData[]> {
     return await this.otherDataService.parseAndSaveAllReports();

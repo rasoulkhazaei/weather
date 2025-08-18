@@ -15,30 +15,64 @@ def write_text(path: Path, content: str) -> None:
 
 
 def gen_metar(base: Path, fname: str, dd: str, hh: str, mm: str, stations: List[str]) -> Path:
-    lines = []
+    lines = [
+        f"ZCZC 617",
+        f"SAIR32 OIII {dd}{hh}{mm}",
+    ]
     for i, st in enumerate(stations):
         if i == 0:
-            lines.append(f"METAR {st} {dd}{hh}{mm}Z 14005KT CAVOK 25/10 Q1013 NOSIG")
+            lines.append(f"METAR {st} {dd}{hh}{mm}Z 29014KT 9999 SCT100 11/M04 Q1013 A2993 NOSIG=")
+        elif i == 1:
+            lines.append(f"METAR {st} {dd}{hh}{mm}Z 24004KT CAVOK 16/08 Q1015 A3000=")
         else:
-            lines.append(f"METAR {st} {dd}{hh}{mm}Z 09008KT 9999 FEW020 20/08 Q1015")
-    content = "\n".join(lines) + "\n"
+            lines.append(f"METAR {st} {dd}{hh}{mm}Z 32019KT 9999 FEW020 18/14 Q1016 A3002=")
+    lines.extend(["NNNN", ""])
+    content = "\n".join(lines)
     out = base / "met" / fname
     write_text(out, content)
     return out
 
 
 def gen_taf(base: Path, fname: str, dd: str, hh: str, mm: str, station: str) -> Path:
-    # Keep start/end day/hour simple for sample; parser expects '=' line
-    content = f"TAF {station} {dd}{hh}{mm}Z {dd}{hh}/{dd}{hh} 14005KT CAVOK\n=\n"
+    lines = [
+        f"ZCZC 829",
+        f"FTIR41 OIII {dd}{hh}{mm}",
+        f"TAF {station} {dd}{hh}{mm}Z {dd}{hh}/{dd}{hh} 15014KT 5000 RA BR FEW030CB SCT040 OVC070",
+        f"    TEMPO {dd}{hh}/{dd}{hh} 16020G32KT 3000 TSRA BR SCT025 SCT030CB OVC060=",
+        f"NNNN",
+        f"",
+    ]
+    content = "\n".join(lines)
     out = base / "taf" / fname
     write_text(out, content)
     return out
 
 
 def gen_rafor(base: Path, fname: str, dd: str, hh: str, mm: str, region: str) -> Path:
-    content = (
-        f"ZCZC\nARFOR {dd}{hh}{mm}\n{region} REGION NORTH\nWINDS 10KT VIS 8KM\n=\n"
-    )
+    lines = [
+        f"ZCZC 124",
+        f"FAIR31 OIII 040600",
+        f"ARFOR {dd}{hh}{mm} WIND IN MPS",
+        f"NW 7000 FEW065 SCT120",
+        f"TEMPO LOC OVER NORTH OF AREA FEW060CB SCT065 BKN120",
+        f"TEMPO LOC OVER EAST AND NORTH EAST OF AREA 3000 RA/DZ BR FEW060CB SCT065 OVC110",
+        f"405014 06003 410005 22004 420060 26017 430087 26037 440098 26056=",
+        f"W 8000 FEW065",
+        f"405022 28004 410010 19012 420057 26018 430082 26036 440098 26036=",
+        f"SW 7000 NSC",
+        f"TEMPO LOC 1824 4000 HZ/BR",
+        f"405026 32005 410011 32007 420054 28013 430081 26022 440099 25025=",
+        f"TEHRAN AREA 7000 NSC",
+        f"405022 12004 410011 20011 420060 26015 430081 27042 440097 26038=",
+        f"CENTRAL AREA 7000 NSC",
+        f"405023 17003 410012 19005 420057 27015 430081 26031 440098 26030=",
+        f"PERSIAN GULF 6000 FEW060",
+        f"TEMPO LOC 4000 BR/HZ TEMPO LOC 1824 2000 BR",
+        f"402029 19001 403028 32004 405025 35006 406522 35006 410012 34007=",
+        f"NNNN",
+        f"",
+    ]
+    content = "\n".join(lines)
     out = base / "raf" / fname
     write_text(out, content)
     return out
@@ -48,31 +82,74 @@ def gen_warning(base: Path, fname: str, dd: str, hh: str, mm: str, stations: Lis
     now = datetime.now(timezone.utc)
     from_code = now.strftime("%d%H%M")
     to_code = (now + timedelta(minutes=warn_minutes)).strftime("%d%H%M")
-    over = ", ".join(stations[:-1]) + (" AND " + stations[-1] if len(stations) > 1 else stations[0])
-    content = (
-        f"ZCZC\nWARNING {dd}{hh}{mm}\nOVER {over}\nVALID {from_code}/{to_code}\nTHUNDERSTORM EXPECTED\n=\n"
-    )
+    
+    # Use proper ICAO format like real warning files with multiple stations
+    station_list = ",".join(stations) if len(stations) > 1 else stations[0] if stations else "OIII"
+    first_station = stations[0] if stations else "OIII"
+    
+    lines = [
+        f"ZCZC 156",
+        f"WOIR31 {first_station} {dd}{hh}05",
+        f"OIIX WARNING 12 VALID {from_code}/{to_code} {first_station}-",
+        f"OIIX TEHRAN FIR",
+        f"TS OBS/FCST OVER {station_list}=",
+        f"NNNN",
+        f"",
+    ]
+    content = "\n".join(lines)
     out = base / "warn" / fname
     write_text(out, content)
     return out
 
 
 def gen_sigmet(base: Path, fname: str, dd: str, hh: str, mm: str) -> Path:
-    content = f"ZCZC\nSIGMET {dd}{hh}{mm}\nSEV TURB FCST\n=\n"
+    now = datetime.now(timezone.utc)
+    from_code = now.strftime("%d%H%M")
+    to_code = (now + timedelta(minutes=120)).strftime("%d%H%M")
+    lines = [
+        f"ZCZC 723",
+        f"WSIR31 OIII {dd}{hh}{mm}",
+        f"OIIX SIGMET 02 VALID {from_code}/{to_code} OIII-",
+        f"OIIX TEHRAN FIR",
+        f"EMBD TS OBS/FCST SE OF  LINE N2819 E05509 - N2959 E06017 TOP ABV FL300 MOV E NC=",
+        f"NNNN",
+        f"",
+    ]
+    content = "\n".join(lines)
     out = base / "sig" / fname
     write_text(out, content)
     return out
 
 
 def gen_airmet(base: Path, fname: str, dd: str, hh: str, mm: str) -> Path:
-    content = f"ZCZC\nAIRMET {dd}{hh}{mm}\nMOD ICE OBS\n=\n"
+    now = datetime.now(timezone.utc)
+    from_code = now.strftime("%d%H%M")
+    to_code = (now + timedelta(minutes=120)).strftime("%d%H%M")
+    lines = [
+        f"ZCZC 483",
+        f"WAIR31 OIII {dd}{hh}{mm}",
+        f"OIIX AIRMET 7 VALID {from_code}/{to_code} OIII-",
+        f"OIIX TEHRAN FIR",
+        f"ISOL CB/TS OBS/FCST LOC OVER EAST OF SSE AND WEST OF SE AREA TOP ABV FL150 STNR NC",
+        f"SFC VIS 5000M TO 3000M DUE TO HZ/SA OBS/FCST LOC OVER SSE AND SE AREA",
+        f"SFC WSPD MAX 26KT AND SFC VIS 5000M TO 3000M DUE TO SA OBS/FCST LOC OVER EAST OF E AREA=",
+        f"NNNN",
+        f"",
+    ]
+    content = "\n".join(lines)
     out = base / "air" / fname
     write_text(out, content)
     return out
 
 
 def gen_pendag(base: Path, fname: str, dd: str, hh: str, mm: str, station: str) -> Path:
-    content = f"ZCZC\nPENDAG {station} {dd}{hh}{mm}Z TEMP/25 CLOUDS SCT020\n=\n"
+    lines = [
+        f"ZCZC",
+        f"PENDAG {station} {dd}{hh}{mm}Z TEMP/25 CLOUDS SCT020",
+        f"=",
+        f"",
+    ]
+    content = "\n".join(lines)
     out = base / "pendag" / fname
     write_text(out, content)
     return out
@@ -89,7 +166,7 @@ def main() -> None:
     parser.add_argument(
         "--stations",
         type=str,
-        default="40706,40707",
+        default="OIII,OISL",
         help="Comma-separated station IDs for samples (used by METAR/TAF/PENDAG/WARNING)",
     )
     parser.add_argument(
@@ -123,7 +200,7 @@ def main() -> None:
     fname = f"{yy}{mm}{dd}{HH}"
 
     stations = [s.strip() for s in args.stations.split(",") if s.strip()]
-    first_station = stations[0] if stations else "40706"
+    first_station = stations[0] if stations else "OIII"
 
     created = []
     created.append(gen_metar(base_dir, fname, dd, HH, MM, stations))

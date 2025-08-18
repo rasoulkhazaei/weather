@@ -8,7 +8,7 @@ import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 export class TaforController {
   constructor(private readonly taforService: TaforService) {}
 
-  @Post('parse')
+  @Get('parse')
   @ApiOperation({ summary: 'Parse and save TAFOR reports' })
   async parseTafors(): Promise<Tafor[]> {
     return this.taforService.parseAndSaveAllTafors();

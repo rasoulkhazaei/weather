@@ -7,7 +7,7 @@ import { ConfigService } from '@nestjs/config';
     TypeOrmModule.forRootAsync({
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        host: configService.get('DB-POSTGRES_HOST'),
+        host: configService.get('DB_POSTGRES_HOST'),
         port: configService.get('DB_POSTGRES_PORT'),
         username: configService.get('DB_POSTGRES_USERNAME'),
         password: configService.get('DB_POSTGRES_PASSWORD'),

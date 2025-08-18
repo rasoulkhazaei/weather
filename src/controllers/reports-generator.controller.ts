@@ -24,7 +24,7 @@ export class ReportsGeneratorController {
         stations: {
           type: 'string',
           description: 'Comma-separated station IDs for samples',
-          example: '40706,40707,OIII',
+          example: 'OIII,OISL,OIIP',
         },
         region: {
           type: 'string',

@@ -33,6 +33,7 @@ import { ReportsGeneratorModule } from './modules/reports-generator.module';
 import { PdfModule } from './modules/pdf.module';
 import { ReportLogModule } from './modules/report-log.module';
 
+
 @Global()
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { ReportLogModule } from './modules/report-log.module';
     ReportsGeneratorModule,
     PdfModule,
     ReportLogModule,
+
   ],
   providers: [
     {

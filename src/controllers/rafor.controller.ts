@@ -8,7 +8,7 @@ import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 export class RaforController {
   constructor(private readonly raforService: RaforService) {}
 
-  @Post('parse')
+  @Get('parse')
   @ApiOperation({ summary: 'Parse and save RAFOR reports' })
   async parseRafors(): Promise<Rafor[]> {
     return this.raforService.parseAndSaveAllRafors();

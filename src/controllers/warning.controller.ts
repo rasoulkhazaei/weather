@@ -8,7 +8,7 @@ import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 export class WarningController {
   constructor(private readonly warningService: WarningService) {}
 
-  @Post('parse')
+  @Get('parse')
   @ApiOperation({ summary: 'Parse and save warnings' })
   async parseAndSaveAllWarnings(): Promise<Warning[]> {
     return await this.warningService.parseAndSaveAllWarnings();
