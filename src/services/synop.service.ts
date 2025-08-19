@@ -100,7 +100,7 @@ export class SynopService {
         'scripts',
         'decode_synop.py',
       );
-      const pythonProcess = spawn('py', [scriptPath, synopCode]);
+      const pythonProcess = spawn('python3', [scriptPath, synopCode]);
 
       let stdoutData = '';
       let stderrData = '';
