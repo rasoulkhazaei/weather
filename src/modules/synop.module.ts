@@ -8,6 +8,7 @@ import { FileReaderModule } from './file-reader.module';
 import { StationService } from '../services/station.service';
 import { SynopLog } from 'src/entities/synop.log.entity';
 import { MetarFromSynop } from 'src/entities/metar.from.synop.entity';
+import { SynopQueryService } from 'src/services/synop-query.service';
 
 @Module({
   imports: [
@@ -18,7 +19,7 @@ import { MetarFromSynop } from 'src/entities/metar.from.synop.entity';
     forwardRef(() => FileReaderModule),
   ],
   controllers: [SynopController],
-  providers: [SynopService, StationService],
-  exports: [SynopService],
+  providers: [SynopService, SynopQueryService, StationService],
+  exports: [SynopService, SynopQueryService],
 })
 export class SynopModule {}

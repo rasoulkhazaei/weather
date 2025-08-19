@@ -9,7 +9,17 @@ export class MetarFromSynop {
   @Column()
   stationId: string;
 
+  @Column()
+  stationName: string;
+
+  @Column()
+  stationNameFarsi: string;
+
+  @Column({ default: false })
+  isCenter: boolean;
+
   @Column({
+    name: 'geom',
     type: 'geometry',
     spatialFeatureType: 'Point',
     srid: 4326,
@@ -36,5 +46,15 @@ export class MetarFromSynop {
   visibilityMeters: number;
 
   @Column({ type: 'float', nullable: true })
-  barometerKpa: number;
+  pressure: number;
+
+  @Column({ type: 'json', nullable: true })
+  cloud: {
+    lowestCloudBaseMin: number;
+    lowestCloudBaseMax: number;
+    lowestCloudBaseQuantifier: string;
+    lowestCloudBaseCode: number;
+  };
+  @Column({ nullable: true })
+  rawText: string;
 }

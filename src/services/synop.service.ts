@@ -1,10 +1,11 @@
 import {
   BadRequestException,
+  OnModuleInit,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { spawn } from 'child_process';
+import { exec, spawn } from 'child_process';
 import * as path from 'path';
 import { Synop } from '../entities/synop.entity';
 import { Repository } from 'typeorm';
@@ -13,8 +14,10 @@ import { Station } from '../entities/station.entity';
 import { StationService } from './station.service';
 import { SynopLog } from 'src/entities/synop.log.entity';
 import { MetarFromSynop } from 'src/entities/metar.from.synop.entity';
+import { timestamp } from 'rxjs';
 
 // For more Readablity , Numbers added for each method (also in controller file)
+// endpoint's methods are here: 1,2,3,4,5,8 (6 and 7 are in SynopQueryService file )
 @Injectable()
 export class SynopService {
   constructor(
@@ -30,9 +33,27 @@ export class SynopService {
     private readonly fileReaderService: FileReaderService,
     private readonly stationService: StationService,
   ) {}
+  async onModuleInit() {
+    await new Promise<void>((resolve, reject) => {
+      exec('pip install pymetdecoder', (err, stdout, stderr) => {
+        if (err) {
+          console.error('Failed to install Python package:', stderr);
+          return reject(err);
+        }
+        console.log('Python package installed:', stdout);
+        resolve();
+      });
+    });
+  }
+
   // 1 - All Latest (Realtime) Data
-  async latestSynopData(): Promise<Synop[]> {
-    return await this.synopRepository.find();
+  async latestSynopData(): Promise<any[]> {
+    return await this.synopRepository.query(`
+    SELECT 
+      *,
+      encode(ST_AsBinary(geom), 'hex') as geom
+    FROM synop
+  `);
   }
 
   // 2 - Get Latest (Realtime) Data by station_no (Real Time Data)
@@ -70,54 +91,6 @@ export class SynopService {
     return metadata.columns.map((column) => column.propertyName);
   }
 
-  // // Get Column(s) Data by Column Name(s)
-  // async getColumnDataByName(columnNames: string[]): Promise<any[]> {
-  //   if (!columnNames || columnNames.length === 0) {
-  //     throw new NotFoundException(`نام ستون‌ مشخص نشده است!`);
-  //   }
-
-  //   const columns = await this.getAllSynopColumnsList();
-  //   const invalidColumns = columnNames.filter(
-  //     (name) => !columns.includes(name),
-  //   );
-
-  //   if (invalidColumns.length > 0) {
-  //     throw new NotFoundException(
-  //       `ستون‌های نامعتبر: ${invalidColumns.join(', ')}`,
-  //     );
-  //   }
-
-  //   // Convert array of column names to an object with boolean values
-  //   const selectObject = columnNames.reduce(
-  //     (acc, columnName) => {
-  //       acc[columnName] = true;
-  //       return acc;
-  //     },
-  //     {} as Record<string, boolean>,
-  //   );
-
-  //   return this.synopRepository.find({
-  //     select: selectObject,
-  //   });
-  // }
-  // Single synop code from POST method
-  async saveSingleSynopCode(synopCode: string): Promise<void> {
-    const decodedData = await this.decodeSynop(synopCode);
-    // console.log(`INJA LOG : ${decodedData}`); // DEBUG LOG
-    if (!decodedData) {
-      throw new BadRequestException('کد سینوپ معتبر نیست یا پردازش نشد.');
-    }
-
-    // به صورت خودکار جایگزین رکورد قبلی در جدول synop می‌شود
-    await this.synopRepository.save(decodedData);
-
-    // ذخیره در جدول metar-from-synop
-    await this.convertAndSaveToMetar(decodedData);
-
-    // ذخیره در جدول synop_log بدون حذف قبلی
-    const logData = { ...decodedData, log_id: undefined };
-    await this.synopLogRepository.save(logData);
-  }
   // Python Script to Decode Synop Code
   private runPythonScript(synopCode: string): Promise<any> {
     return new Promise((resolve, reject) => {
@@ -127,7 +100,7 @@ export class SynopService {
         'scripts',
         'decode_synop.py',
       );
-      const pythonProcess = spawn('python3', [scriptPath, synopCode]);
+      const pythonProcess = spawn('py', [scriptPath, synopCode]);
 
       let stdoutData = '';
       let stderrData = '';
@@ -297,47 +270,32 @@ export class SynopService {
 
     const decoded = await this.decodeMultipleSynopCodes(synopCodes);
 
-    // Get station data for all decoded synops
-    const stationIds = decoded.filter((d) => d).map((d) => d.station_id);
-    const stations = await this.stationRepository.find({
-      where: stationIds.map((id) => ({ station_no: id })),
-    });
-
-    // Map station names to decoded data
-    const decodedWithStationInfo = decoded
-      .map((item) => {
-        if (!item) return null;
-        const station = stations.find((s) => s.station_no === item.station_id);
-        if (!station) {
-          console.warn(
-            `[SynopService] No station found for ID ${item.station_id}`,
-          );
-          return null;
-        }
-        return {
-          ...item,
-          station_name: station.station_name || 'Unknown Station',
-          station_name_farsi: station.station_name_farsi || 'ایستگاه ناشناخته',
-          is_center: station.is_center || false,
-        };
-      })
-      .filter((item) => item !== null);
-
-    return decodedWithStationInfo;
+    return decoded;
   }
 
   // Convert Synop Data to Metar
   async convertAndSaveToMetar(synopData: Synop): Promise<void> {
     const dataToSave = {
       stationId: synopData.station_id.toString(),
-      geom: synopData.geom,
       reportTime: synopData.timestamp,
+      cloud: {
+        lowestCloudBaseMin: synopData.lowest_cloud_base_min,
+        lowestCloudBaseMax: synopData.lowest_cloud_base_max,
+        lowestCloudBaseQuantifier: synopData.lowest_cloud_base_quantifier,
+        lowestCloudBaseCode: synopData.lowest_cloud_base_code,
+      },
+      isCenter: synopData.is_center,
+      // isCAVOK: synopData: , // ???????????????
+      stationName: synopData.station_name,
+      stationNameFarsi: synopData.station_name_farsi,
+      geom: synopData.geom,
       temperatureC: synopData.temperature,
       dewPointC: synopData.dewpoint_temperature,
       windDirection: synopData.surface_wind_direction,
       windSpeedKts: synopData.surface_wind_speed,
       visibilityMeters: synopData.visibility,
-      barometerKpa: synopData.station_pressure,
+      pressure: synopData.station_pressure,
+      rawText: synopData.raw_text,
     };
 
     const metarEntity = this.metarFromSynopRepository.create(dataToSave);
@@ -371,8 +329,9 @@ export class SynopService {
       `[SynopService] Saved ${validData.length} synop record(s) to database.`,
     );
 
-    await this.saveSynopData(validData[0]);
-
+    for (const data of validData) {
+      await this.convertAndSaveToMetar(data);
+    }
     const synopLogData = validData.map((data) => {
       return {
         ...data,
@@ -383,5 +342,32 @@ export class SynopService {
     console.log(
       `[SynopService] Saved ${synopLogData.length} synop log record(s) to database.`,
     );
+  }
+
+  // 8 - Single synop code from POST method
+  async saveSingleSynopCode(synopCode: string): Promise<{ message: string }> {
+    const decodedData = await this.decodeSynop(synopCode);
+    if (!decodedData) {
+      throw new BadRequestException('کد سینوپ معتبر نیست یا پردازش نشد.');
+    }
+
+    const stationIdFromNewData = decodedData['station_id'];
+    const newTimeData = decodedData['timestamp'];
+
+    const latestTimeData = await this.synopRepository.findOne({
+      select: ['timestamp'],
+      where: { station_id: stationIdFromNewData },
+    });
+    if (latestTimeData && newTimeData < latestTimeData.timestamp) {
+      // no matter data is update or not and save on synop-log table
+      const logData = { ...decodedData, log_id: undefined };
+      await this.synopLogRepository.save(logData);
+      throw new BadRequestException('داده بروز نیست');
+    }
+
+    await this.synopRepository.save(decodedData);
+    await this.convertAndSaveToMetar(decodedData);
+
+    return { message: 'کد سینوپ با موفقیت ذخیره شد.' };
   }
 }
