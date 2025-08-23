@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-@Entity({ name: 'phenomenons', synchronize: false })
+@Entity({ name: 'phenomenons' })
 export class Phenomenons {
   // id primary key
   @PrimaryColumn()

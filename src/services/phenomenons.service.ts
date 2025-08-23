@@ -24,10 +24,15 @@ export class PhenomenonsService {
     const existPhid1 = await this.phenomenonRepository.findOne({
       where: { phid1: createPhenomenonDto.phid1 },
     });
-    // Condition to check exists by phid2
-    const existPhid2 = await this.phenomenonRepository.findOne({
-      where: { phid2: createPhenomenonDto.phid2 },
-    });
+    
+    // Condition to check exists by phid2 (only if phid2 is not empty)
+    let existPhid2 = null;
+    if (createPhenomenonDto.phid2 && createPhenomenonDto.phid2.trim() !== '') {
+      existPhid2 = await this.phenomenonRepository.findOne({
+        where: { phid2: createPhenomenonDto.phid2 },
+      });
+    }
+    
     // Checking exist conditions
     if (existPhid1) {
       throw new BadRequestException('phid1 از قبل وجود دارد');

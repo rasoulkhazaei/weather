@@ -15,9 +15,8 @@ export class CreatePhenomenonDto {
   phid1: string;
 
   // phid2
-  @IsNotEmpty({ message: 'لطفا phid2 را وارد نمایید' })
   @IsString()
-  phid2: string;
+  phid2?: string;
 
   // description (in English and Numbers)
   @IsNotEmpty({ message: 'لطفا description را وارد نمایید' })
