@@ -6,13 +6,13 @@ export class MetarFromSynop {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ nullable: true })
   stationId: string;
 
-  @Column()
+  @Column({ nullable: true })
   stationName: string;
 
-  @Column()
+  @Column({ nullable: true })
   stationNameFarsi: string;
 
   @Column({ default: false })
@@ -52,8 +52,7 @@ export class MetarFromSynop {
   cloud: {
     lowestCloudBaseMin: number;
     lowestCloudBaseMax: number;
-    lowestCloudBaseQuantifier: string;
-    lowestCloudBaseCode: number;
+    lowestCloudBaseCode: string;
   };
   @Column({ nullable: true })
   rawText: string;

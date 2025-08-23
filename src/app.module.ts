@@ -33,7 +33,6 @@ import { ReportsGeneratorModule } from './modules/reports-generator.module';
 import { PdfModule } from './modules/pdf.module';
 import { ReportLogModule } from './modules/report-log.module';
 
-
 @Global()
 @Module({
   imports: [
@@ -42,7 +41,6 @@ import { ReportLogModule } from './modules/report-log.module';
     TypeOrmModule.forFeature([RequestLog]),
     MetarModule,
     GeojsonModule,
-    // PeriodReportModule,
     RegionsModule,
     StationsModule,
     SynopModule,
@@ -66,17 +64,16 @@ import { ReportLogModule } from './modules/report-log.module';
     ReportsGeneratorModule,
     PdfModule,
     ReportLogModule,
-
   ],
   providers: [
     {
       provide: APP_FILTER,
       useClass: HttpExceptionFilter,
     },
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: LoggingInterceptor,
-    },
+    // {
+    //   provide: APP_INTERCEPTOR,
+    //   useClass: LoggingInterceptor,
+    // },
   ],
   exports: [BootstrapModule],
 })

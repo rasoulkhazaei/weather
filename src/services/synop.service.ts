@@ -27,7 +27,7 @@ export class SynopService {
     private readonly synopLogRepository: Repository<SynopLog>,
     @InjectRepository(Station)
     private readonly stationRepository: Repository<Station>,
-    @InjectRepository(MetarFromSynop) // این رو اضافه کن
+    @InjectRepository(MetarFromSynop)
     private readonly metarFromSynopRepository: Repository<MetarFromSynop>,
 
     private readonly fileReaderService: FileReaderService,
@@ -122,8 +122,13 @@ export class SynopService {
 
         try {
           const result = JSON.parse(stdoutData);
+          const raw_code = synopCode;
+          const resultWithCode = {
+            ...result,
+            raw_code,
+          };
           // console.log('Python script output:', result); // Uncomment for debugging
-          resolve(result);
+          resolve(resultWithCode);
         } catch (err) {
           reject(`Failed to parse JSON: ${err}`);
         }
@@ -183,22 +188,63 @@ export class SynopService {
 
   // Convert Data to Valid Synop Entity data
   convertDataToEntity(data: any): Synop {
+    const getCloudBaseHeight = (value: number) => {
+      switch (value) {
+        case 0:
+          return '0: 0-50 متر';
+        case 1:
+          return '1: 50-100 متر';
+        case 2:
+          return '2: 100-200 متر';
+        case 3:
+          return '3: 200-300 متر';
+        case 4:
+          return '4: 300-600 متر';
+        case 5:
+          return '5: 600-1000 متر';
+        case 6:
+          return '6: 1000-1500 متر';
+        case 7:
+          return '7: 1500-2000 متر';
+        case 8:
+          return '8: 2000-2500 متر';
+        case 9:
+          return '9: 2500 متر یا بیشتر یا هیچ ابر پایین وجود ندارد';
+        default:
+          return 'مقدار نامشخص';
+      }
+    };
+
+    const getCloudCoverDescription = (value: string) => {
+      switch (value) {
+        case 'FEW':
+          return 'Few clouds: 1/8 to 2/8 cloud cover';
+        case 'SCT':
+          return 'Scattered clouds: 3/8 to 4/8 cloud cover';
+        case 'BKN':
+          return 'Broken clouds: 5/8 to 7/8 cloud cover';
+        case 'OVC':
+          return 'Overcast: 8/8 cloud cover';
+        default:
+          return 'مقدار نامشخص';
+      }
+    };
+
     return {
-      station_id: parseInt(data.station_id.value), // فرض کردیم station_id همیشه عددی میشه
+      station_id: parseInt(data.station_id.value),
       station_name: data.station_name,
       station_name_farsi: data.station_name_farsi,
       is_center: data.is_center,
-      geom: data.geom, // اگر geom نیاز به پردازش داشت میتونی اینجا تبدیل کنی
+      geom: data.geom,
       station_type: data.station_type.value,
       timestamp: new Date(
         `${2025}-${8}-${data.obs_time.day.value} ${data.obs_time.hour.value}:00:00`,
       ),
       lowest_cloud_base_min: data.lowest_cloud_base.min,
       lowest_cloud_base_max: data.lowest_cloud_base.max,
-      lowest_cloud_base_quantifier: data.lowest_cloud_base.quantifier,
-      lowest_cloud_base_code: data.lowest_cloud_base._code,
+      lowest_cloud_base_code: getCloudBaseHeight(data.lowest_cloud_base._code), // همینجا
       visibility: data.visibility?.value || null,
-      cloud_cover: data.cloud_cover?.value || null,
+      cloud_cover: getCloudCoverDescription(data.cloud_cover?.value || ''),
       surface_wind_direction: data.surface_wind?.direction?.value || null,
       surface_wind_speed: data.surface_wind?.speed?.value || null,
       temperature: data.air_temperature?.value || null,
@@ -212,6 +258,7 @@ export class SynopService {
       precipitation_24h_amount: data.precipitation_24h?.amount?.value || null,
       precipitation_24h_time_before_obs:
         data.precipitation_24h?.time_before_obs?.value || null,
+      raw_code: data.raw_code,
       raw_text: data.raw_text,
     };
   }
@@ -281,11 +328,9 @@ export class SynopService {
       cloud: {
         lowestCloudBaseMin: synopData.lowest_cloud_base_min,
         lowestCloudBaseMax: synopData.lowest_cloud_base_max,
-        lowestCloudBaseQuantifier: synopData.lowest_cloud_base_quantifier,
         lowestCloudBaseCode: synopData.lowest_cloud_base_code,
       },
       isCenter: synopData.is_center,
-      // isCAVOK: synopData: , // ???????????????
       stationName: synopData.station_name,
       stationNameFarsi: synopData.station_name_farsi,
       geom: synopData.geom,

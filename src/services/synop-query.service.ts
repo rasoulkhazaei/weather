@@ -28,7 +28,6 @@ export class SynopQueryService {
     'timestamp',
     'lowest_cloud_base_min',
     'lowest_cloud_base_max',
-    'lowest_cloud_base_quantifier',
     'lowest_cloud_base_code',
     'visibility',
     'cloud_cover',
@@ -55,9 +54,7 @@ export class SynopQueryService {
   private readonly numericColumns = new Set([
     'lowest_cloud_base_min',
     'lowest_cloud_base_max',
-    'lowest_cloud_base_code',
     'visibility',
-    'cloud_cover',
     'surface_wind_direction',
     'surface_wind_speed',
     'temperature',
@@ -77,7 +74,9 @@ export class SynopQueryService {
     'station_name',
     'station_name_farsi',
     'station_type',
-    'lowest_cloud_base_quantifier',
+    'lowest_cloud_base_code',
+    'cloud_cover',
+
     'raw_text',
   ]);
 
