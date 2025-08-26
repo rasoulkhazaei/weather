@@ -17,7 +17,6 @@ import { FashaBoltanBackup } from '../entities/fasha-boltan-backup.entity';
 import { Boltan5D } from '../entities/boltan-5d.entity';
 import { Station } from '../entities/station.entity';
 import { Region } from '../entities/region.entity';
-import { MetarFromSynop } from '../entities/metar.from.synop.entity';
 import { MetarLog } from '../entities/metar-log.entity';
 import { MetarService } from '../services/metar.service';
 import { SynopService } from '../services/synop.service';
@@ -47,7 +46,6 @@ import { FilterModule } from './filter.module';
       Boltan5D,
       Station,
       Region,
-      MetarFromSynop,
       MetarLog,
     ]),
     ReportLogModule,
@@ -56,10 +54,10 @@ import { FilterModule } from './filter.module';
   ],
   controllers: [ReportsUploadController],
   providers: [
-    ReportsUploadService, 
-    MetarService, 
-    SynopService, 
-    BoltanService, 
+    ReportsUploadService,
+    MetarService,
+    SynopService,
+    BoltanService,
     FashaBoltanService,
     FileReaderService,
     StationService,

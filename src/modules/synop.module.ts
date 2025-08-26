@@ -7,15 +7,17 @@ import { Station } from 'src/entities/station.entity';
 import { FileReaderModule } from './file-reader.module';
 import { StationService } from '../services/station.service';
 import { SynopLog } from 'src/entities/synop.log.entity';
-import { MetarFromSynop } from 'src/entities/metar.from.synop.entity';
+import { Metar } from 'src/entities/metar.entity';
 import { SynopQueryService } from 'src/services/synop-query.service';
+import { MetarLog } from 'src/entities/metar-log.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Synop]),
     TypeOrmModule.forFeature([SynopLog]),
     TypeOrmModule.forFeature([Station]),
-    TypeOrmModule.forFeature([MetarFromSynop]),
+    TypeOrmModule.forFeature([Metar]),
+    TypeOrmModule.forFeature([MetarLog]),
     forwardRef(() => FileReaderModule),
   ],
   controllers: [SynopController],

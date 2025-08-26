@@ -13,8 +13,9 @@ import { FileReaderService } from './file-reader.service';
 import { Station } from '../entities/station.entity';
 import { StationService } from './station.service';
 import { SynopLog } from 'src/entities/synop.log.entity';
-import { MetarFromSynop } from 'src/entities/metar.from.synop.entity';
 import { timestamp } from 'rxjs';
+import { Metar } from 'src/entities/metar.entity';
+import { MetarLog } from 'src/entities/metar-log.entity';
 
 // For more Readablity , Numbers added for each method (also in controller file)
 // endpoint's methods are here: 1,2,3,4,5,8 (6 and 7 are in SynopQueryService file )
@@ -27,8 +28,10 @@ export class SynopService {
     private readonly synopLogRepository: Repository<SynopLog>,
     @InjectRepository(Station)
     private readonly stationRepository: Repository<Station>,
-    @InjectRepository(MetarFromSynop)
-    private readonly metarFromSynopRepository: Repository<MetarFromSynop>,
+    @InjectRepository(Metar)
+    private readonly metarRepository: Repository<Metar>,
+    @InjectRepository(MetarLog)
+    private metarLogRepository: Repository<MetarLog>,
 
     private readonly fileReaderService: FileReaderService,
     private readonly stationService: StationService,
@@ -100,7 +103,7 @@ export class SynopService {
         'scripts',
         'decode_synop.py',
       );
-      const pythonProcess = spawn('python3', [scriptPath, synopCode]);
+      const pythonProcess = spawn('py', [scriptPath, synopCode]);
 
       let stdoutData = '';
       let stderrData = '';
@@ -322,33 +325,62 @@ export class SynopService {
 
   // Convert Synop Data to Metar
   async convertAndSaveToMetar(synopData: Synop): Promise<void> {
+    // station_id(number) from synop to station_id(string) metar based on Station Table
+    const stationNo = synopData.station_id;
+
+    const stationData = await this.stationRepository.findOneBy({
+      station_no: stationNo,
+    });
+
+    if (!stationData) {
+      throw new Error(`Station not found for station_no: ${stationNo}`);
+    }
+
+    const stationID = stationData.station_id;
+
     const dataToSave = {
-      stationId: synopData.station_id.toString(),
+      stationId: stationID,
       reportTime: synopData.timestamp,
-      cloud: {
+      clouds: {
         lowestCloudBaseMin: synopData.lowest_cloud_base_min,
         lowestCloudBaseMax: synopData.lowest_cloud_base_max,
         lowestCloudBaseCode: synopData.lowest_cloud_base_code,
       },
       isCenter: synopData.is_center,
-      stationName: synopData.station_name,
       stationNameFarsi: synopData.station_name_farsi,
       geom: synopData.geom,
-      temperatureC: synopData.temperature,
-      dewPointC: synopData.dewpoint_temperature,
+      temperature: synopData.temperature,
+      dewPoint: synopData.dewpoint_temperature,
       windDirection: synopData.surface_wind_direction,
-      windSpeedKts: synopData.surface_wind_speed,
-      visibilityMeters: synopData.visibility,
+      windSpeed: synopData.surface_wind_speed,
+      visibility: synopData.visibility,
       pressure: synopData.station_pressure,
       rawText: synopData.raw_text,
     };
 
-    const metarEntity = this.metarFromSynopRepository.create(dataToSave);
-    await this.metarFromSynopRepository.save(metarEntity);
-    console.log('Data saved to MetarFromSynop:');
+    // بررسی وجود رکورد قبلی
+    const existingMetar = await this.metarRepository.findOneBy({
+      stationId: stationID,
+      reportTime: synopData.timestamp,
+    });
+
+    if (existingMetar) {
+      // آپدیت رکورد موجود
+      this.metarRepository.merge(existingMetar, dataToSave);
+      await this.metarRepository.save(existingMetar);
+      console.log('Synop data updated in Metar');
+    } else {
+      // ایجاد رکورد جدید
+      const metarEntity = this.metarRepository.create(dataToSave);
+      await this.metarRepository.save(metarEntity);
+      console.log('Synop data saved to Metar');
+    }
+    const metarLogEntity = this.metarLogRepository.create(dataToSave);
+    await this.metarRepository.save(metarLogEntity);
+    console.log('Synop data saved to Metar');
   }
 
-  // Save Converted Data To DB : metar-from-synop table
+  // Save Converted Data To DB : metar table
   async saveSynopData(synopData: Synop): Promise<void> {
     await this.synopRepository.save(synopData);
     await this.convertAndSaveToMetar(synopData);

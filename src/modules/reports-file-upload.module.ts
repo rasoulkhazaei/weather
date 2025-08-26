@@ -11,7 +11,6 @@ import { Warning } from '../entities/warning.entity';
 import { OtherData } from '../entities/otherdata.entity';
 import { Pendag } from '../entities/pendag.entity';
 import { Station } from '../entities/station.entity';
-import { MetarFromSynop } from '../entities/metar.from.synop.entity';
 import { MetarLog } from '../entities/metar-log.entity';
 import { MetarService } from '../services/metar.service';
 import { SynopService } from '../services/synop.service';
@@ -33,7 +32,6 @@ import { FilterModule } from './filter.module';
       OtherData,
       Pendag,
       Station,
-      MetarFromSynop,
       MetarLog,
     ]),
     ReportLogModule,
@@ -42,8 +40,8 @@ import { FilterModule } from './filter.module';
   ],
   controllers: [ReportsFileUploadController],
   providers: [
-    ReportsFileUploadService, 
-    MetarService, 
+    ReportsFileUploadService,
+    MetarService,
     SynopService,
     FileReaderService,
     StationService,
