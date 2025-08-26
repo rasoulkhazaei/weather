@@ -32,6 +32,7 @@ import { ReportsFileUploadModule } from './modules/reports-file-upload.module';
 import { ReportsGeneratorModule } from './modules/reports-generator.module';
 import { PdfModule } from './modules/pdf.module';
 import { ReportLogModule } from './modules/report-log.module';
+import { FileReader2Module } from './modules/file-reader2.module';
 
 @Global()
 @Module({
@@ -46,6 +47,7 @@ import { ReportLogModule } from './modules/report-log.module';
     SynopModule,
     PhenomenonsModule,
     FileReaderModule,
+    FileReader2Module,
     OtherDataModule,
     RaforModule,
     TaforModule,

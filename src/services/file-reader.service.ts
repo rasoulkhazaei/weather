@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { SynopService } from 'src/services/synop.service'; // آدرسش رو درست کن اگر لازم بود
+import { SynopService } from 'src/services/synop.service';
 
 @Injectable()
 export class FileReaderService implements OnModuleInit, OnModuleDestroy {

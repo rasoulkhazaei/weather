@@ -3,6 +3,8 @@ import {
   OnModuleInit,
   Injectable,
   NotFoundException,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { exec, spawn } from 'child_process';
@@ -35,6 +37,7 @@ export class SynopService {
     private metarLogRepository: Repository<MetarLog>,
     @InjectRepository(PressureTendency)
     private readonly pressureTendencyRepository: Repository<PressureTendency>,
+    @Inject(forwardRef(() => FileReaderService))
     private readonly fileReaderService: FileReaderService,
     private readonly stationService: StationService,
   ) {}
