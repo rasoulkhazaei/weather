@@ -27,6 +27,7 @@ import { StationService } from '../services/station.service';
 import { ReportLogModule } from './report-log.module';
 import { ValidationWindowModule } from './validation-window.module';
 import { FilterModule } from './filter.module';
+import { PressureTendency } from 'src/entities/pressure-tendency.entity';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { FilterModule } from './filter.module';
       Station,
       Region,
       MetarLog,
+      PressureTendency,
     ]),
     ReportLogModule,
     ValidationWindowModule,

@@ -16,6 +16,7 @@ import { SynopLog } from 'src/entities/synop.log.entity';
 import { timestamp } from 'rxjs';
 import { Metar } from 'src/entities/metar.entity';
 import { MetarLog } from 'src/entities/metar-log.entity';
+import { PressureTendency } from 'src/entities/pressure-tendency.entity';
 
 // For more Readablity , Numbers added for each method (also in controller file)
 // endpoint's methods are here: 1,2,3,4,5,8 (6 and 7 are in SynopQueryService file )
@@ -32,7 +33,8 @@ export class SynopService {
     private readonly metarRepository: Repository<Metar>,
     @InjectRepository(MetarLog)
     private metarLogRepository: Repository<MetarLog>,
-
+    @InjectRepository(PressureTendency)
+    private readonly pressureTendencyRepository: Repository<PressureTendency>,
     private readonly fileReaderService: FileReaderService,
     private readonly stationService: StationService,
   ) {}
@@ -47,6 +49,57 @@ export class SynopService {
         resolve();
       });
     });
+    // seed داده‌های pressure_tendency
+    await this.seedPressureTendency();
+  }
+
+  private async seedPressureTendency() {
+    const data = [
+      {
+        code: 0,
+        description:
+          'فشار ابتدا زیاد شده و سپس ثابت مانده است ولی فشار در حالت فعلی کمی بیش از فشار سه ساعت قبل است',
+      },
+      {
+        code: 1,
+        description:
+          'فشار ابتدا زیاد شده و بعد ثابت مانده و یا به آرامی افزایش یافته است',
+      },
+      {
+        code: 2,
+        description: 'فشار هوا بطور یکنواخت یا با نوسان افزایش داشته است',
+      },
+      {
+        code: 3,
+        description:
+          'فشار ابتدا کم شده و سپس اضافه شده یا ابتدا ثابت بوده و سپس اضافه شده است و یا ابتدا بطور مختصر اضافه و سپس بطور قابل ملاحظه افزایش یافته است',
+      },
+      { code: 4, description: 'فشار جو با سه ساعت قبل برابر است' },
+      {
+        code: 5,
+        description:
+          'فشار ابتدا کاهش و سپس افزایش یافته است. فشار در نهایت کمتر از سه ساعت قبل است',
+      },
+      {
+        code: 6,
+        description:
+          'فشار ابتدا کاهش و سپس ثابت مانده یا ابتدا کاهش قابل ملاحظه ای کم و سپس بطور مختصر کاهش بیشتری',
+      },
+      { code: 7, description: 'فشار بطور منظم یا با نوسان کاهش یافته است' },
+      {
+        code: 8,
+        description:
+          'فشار ابتدا افزایش و سپس کاهش یافته است یا ابتدا ثابت مانده و سپس کم شده است و یا ابتدا بطور مختصر کاهش و سپس بطور قابل ملاحظه ای کاهش یافته است',
+      },
+    ];
+
+    const count = await this.pressureTendencyRepository.count();
+    if (count === 0) {
+      await this.pressureTendencyRepository.save(
+        this.pressureTendencyRepository.create(data),
+      );
+      console.log('PressureTendency table seeded successfully');
+    }
   }
 
   // 1 - All Latest (Realtime) Data
