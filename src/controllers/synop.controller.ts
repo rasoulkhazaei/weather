@@ -5,6 +5,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
 } from '@nestjs/common';
 import { SynopService } from '../services/synop.service';
 
@@ -51,10 +52,18 @@ export class SynopController {
 
   // 8 - add a single synop code by user
   @Post('single-code')
-  async addSingleSynop(@Body('synopCode') synopCode: string) {
+  async addSingleSynop(
+    @Body('synopCode') synopCode: string,
+    @Query('saveToDb') saveToDb: string
+  ) {
     if (!synopCode) {
       throw new BadRequestException('کد سینوپ الزامی است');
     }
-    return this.synopService.saveSingleSynopCode(synopCode);
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.synopService.saveSingleSynopCode(synopCode, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave
+    };
   }
 }

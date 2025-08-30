@@ -40,7 +40,7 @@ export class RaforService {
     }
   }
 
-  async parseAndSaveAllRafors(): Promise<Rafor[]> {
+  async parseAndSaveAllRafors(saveToDb: boolean = true): Promise<Rafor[]> {
     const rafors: Rafor[] = [];
     const seen = new Set<string>(); // type_number_time for deduplication
     const now = Date.now();
@@ -137,7 +137,7 @@ export class RaforService {
         }
       }
 
-      if (rafors.length > 0) {
+      if (rafors.length > 0 && saveToDb) {
         const saved = await this.raforRepository.save(rafors);
         for (const r of saved) {
           await this.reportLogService.log({

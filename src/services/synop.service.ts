@@ -101,22 +101,26 @@ export class SynopService {
   //   });
   // }
   // Single synop code from POST method
-  async saveSingleSynopCode(synopCode: string): Promise<void> {
+  async saveSingleSynopCode(synopCode: string, saveToDb: boolean = true): Promise<any> {
     const decodedData = await this.decodeSynop(synopCode);
     // console.log(`INJA LOG : ${decodedData}`); // DEBUG LOG
     if (!decodedData) {
       throw new BadRequestException('کد سینوپ معتبر نیست یا پردازش نشد.');
     }
 
-    // به صورت خودکار جایگزین رکورد قبلی در جدول synop می‌شود
-    await this.synopRepository.save(decodedData);
+    if (saveToDb) {
+      // به صورت خودکار جایگزین رکورد قبلی در جدول synop می‌شود
+      await this.synopRepository.save(decodedData);
 
-    // ذخیره در جدول metar-from-synop
-    await this.convertAndSaveToMetar(decodedData);
+      // ذخیره در جدول metar-from-synop
+      await this.convertAndSaveToMetar(decodedData);
 
-    // ذخیره در جدول synop_log بدون حذف قبلی
-    const logData = { ...decodedData, log_id: undefined };
-    await this.synopLogRepository.save(logData);
+      // ذخیره در جدول synop_log بدون حذف قبلی
+      const logData = { ...decodedData, log_id: undefined };
+      await this.synopLogRepository.save(logData);
+    }
+    
+    return decodedData;
   }
   // Python Script to Decode Synop Code
   private runPythonScript(synopCode: string): Promise<any> {

@@ -79,15 +79,6 @@ export class Metar {
   @ApiProperty()
   icon: string;
 
-  @Column({
-    name: 'tafor',
-    type: 'varchar',
-    nullable: false,
-    default: 'NO DATA',
-  })
-  @ApiProperty()
-  tafor: string;
-
   @Column({ name: 'geom', type: 'text' })
   @ApiProperty({ nullable: false })
   geom: string;

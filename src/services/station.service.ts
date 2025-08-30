@@ -17,7 +17,7 @@ export class StationService {
   ) {}
 
   // Create a new station
-  async create(createStationDto: CreateStationDto): Promise<Station> {
+  async create(createStationDto: CreateStationDto, saveToDb: boolean = true): Promise<Station> {
     const station = this.stationRepository.create(createStationDto);
 
     // Defining a condition :station exist or not by it's id
@@ -42,7 +42,12 @@ export class StationService {
       throw new BadRequestException('ایستگاه با این شماره از قبل وجود دارد');
     }
     // if the inputed station data is new:
-    return await this.stationRepository.save(station);
+    if (saveToDb) {
+      return await this.stationRepository.save(station);
+    } else {
+      // Return the created entity without saving
+      return station;
+    }
   }
 
   // Get all stations
@@ -73,6 +78,7 @@ export class StationService {
   async update(
     station_no: number,
     updateStationDto: UpdateStationDto,
+    saveToDb: boolean = true,
   ): Promise<Station> {
     const station = await this.stationRepository.findOne({
       where: { station_no },
@@ -87,17 +93,27 @@ export class StationService {
       throw new BadRequestException('نمیتوانید شماره ایستگاه را تغییر دهید');
     }
     Object.assign(station, updateStationDto);
-    return await this.stationRepository.save(station);
+    if (saveToDb) {
+      return await this.stationRepository.save(station);
+    } else {
+      // Return the updated entity without saving
+      return station;
+    }
   }
 
   // Delete a station by stationno
-  async remove(station_no: number): Promise<Station> {
+  async remove(station_no: number, saveToDb: boolean = true): Promise<Station> {
     const station = await this.stationRepository.findOne({
       where: { station_no },
     });
     if (!station) {
       throw new NotFoundException('ایستگاه یافت نشد');
     }
-    return await this.stationRepository.remove(station);
+    if (saveToDb) {
+      return await this.stationRepository.remove(station);
+    } else {
+      // Return the station without actually deleting
+      return station;
+    }
   }
 }

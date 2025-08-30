@@ -1,7 +1,7 @@
-import { Controller, Get, Param, Post } from '@nestjs/common';
+import { Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { OtherDataService } from '../services/otherdata.service';
 import { OtherData } from '../entities/otherdata.entity';
-import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiTags, ApiQuery } from '@nestjs/swagger';
 
 @ApiTags('OtherData')
 @Controller('otherdata')
@@ -9,9 +9,21 @@ export class OtherDataController {
   constructor(private readonly otherDataService: OtherDataService) {}
 
   @Get('parse')
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save parsed reports to database (default: true)',
+  })
   @ApiOperation({ summary: 'Parse and save SIGMET/AIRMET reports' })
-  async parseAndSaveAllReports(): Promise<OtherData[]> {
-    return await this.otherDataService.parseAndSaveAllReports();
+  async parseAndSaveAllReports(@Query('saveToDb') saveToDb: string): Promise<any> {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.otherDataService.parseAndSaveAllReports(shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave,
+      count: result.length
+    };
   }
 
   @Get('latest/:type')

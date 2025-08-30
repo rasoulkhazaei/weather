@@ -1,6 +1,6 @@
 // metar.controller.ts
 import { Controller, Get, Post, Res, Param, Body, Query } from '@nestjs/common';
-import { ApiTags, ApiResponse, ApiBody, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiResponse, ApiBody, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { MetarService } from '../services/metar.service';
 import { MetarReportService } from 'src/services/metar.report.service';
 import { MetarDto } from '../dto/metar.dto';
@@ -30,19 +30,37 @@ export class MetarController {
   }
 
   @Get('parser')
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save parsed METARs to database (default: true)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Parse METAR data',
     type: [MetarDto],
   })
-  async parseMetars(@Res() res: Response) {
+  async parseMetars(
+    @Query('saveToDb') saveToDb: string,
+    @Res() res: Response
+  ) {
     try {
-      const result = await this.metarService.parseAndSaveAllMetars();
-      return res.status(200).json({ success: true, data: result });
-    } catch {
+      const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+      const result = await this.metarService.parseAndSaveAllMetars(shouldSave);
+      return res.status(200).json({
+        success: true,
+        data: result,
+        savedToDb: shouldSave
+      });
+    } catch (error) {
       return res
         .status(500)
-        .json({ success: false, message: 'Failed to parse and save METARs.' });
+        .json({
+          success: false,
+          message: 'Failed to parse METARs.',
+          error: error.message
+        });
     }
   }
 

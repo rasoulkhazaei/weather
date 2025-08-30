@@ -17,22 +17,17 @@ export class PhenomenonsService {
   ) {}
 
   // Create a new phenomenon
-  async create(createPhenomenonDto: CreatePhenomenonDto): Promise<Phenomenons> {
+  async create(createPhenomenonDto: CreatePhenomenonDto, saveToDb: boolean = true): Promise<Phenomenons> {
     const phenomenon = this.phenomenonRepository.create(createPhenomenonDto);
 
     // Condition to check exists by phid1
     const existPhid1 = await this.phenomenonRepository.findOne({
       where: { phid1: createPhenomenonDto.phid1 },
     });
-    
-    // Condition to check exists by phid2 (only if phid2 is not empty)
-    let existPhid2 = null;
-    if (createPhenomenonDto.phid2 && createPhenomenonDto.phid2.trim() !== '') {
-      existPhid2 = await this.phenomenonRepository.findOne({
-        where: { phid2: createPhenomenonDto.phid2 },
-      });
-    }
-    
+    // Condition to check exists by phid2
+    const existPhid2 = await this.phenomenonRepository.findOne({
+      where: { phid2: createPhenomenonDto.phid2 },
+    });
     // Checking exist conditions
     if (existPhid1) {
       throw new BadRequestException('phid1 از قبل وجود دارد');
@@ -40,7 +35,12 @@ export class PhenomenonsService {
     if (existPhid2) {
       throw new BadRequestException('phid2 از قبل وجود دارد');
     }
-    return await this.phenomenonRepository.save(phenomenon);
+    if (saveToDb) {
+      return await this.phenomenonRepository.save(phenomenon);
+    } else {
+      // Return the created entity without saving
+      return phenomenon;
+    }
   }
 
   // Find all phenomenons
@@ -63,6 +63,7 @@ export class PhenomenonsService {
   async update(
     phid2: string,
     updatePhenomenonDto: UpdatePhenomenonDto,
+    saveToDb: boolean = true,
   ): Promise<Phenomenons> {
     const phenomenon = await this.phenomenonRepository.findOne({
       where: { phid2: phid2 },
@@ -77,16 +78,26 @@ export class PhenomenonsService {
       throw new BadRequestException('phid2 قابل تغییر نیست');
     }
     Object.assign(phenomenon, updatePhenomenonDto);
-    return await this.phenomenonRepository.save(phenomenon);
+    if (saveToDb) {
+      return await this.phenomenonRepository.save(phenomenon);
+    } else {
+      // Return the updated entity without saving
+      return phenomenon;
+    }
   }
   // Remove a phenomenon by id
-  async remove(phid2: string): Promise<Phenomenons> {
+  async remove(phid2: string, saveToDb: boolean = true): Promise<Phenomenons> {
     const phenomenon = await this.phenomenonRepository.findOne({
       where: { phid2: phid2 },
     });
     if (!phenomenon) {
       throw new NotFoundException('پدیده‌ای با این شناسه عددی وجود ندارد');
     }
-    return await this.phenomenonRepository.remove(phenomenon);
+    if (saveToDb) {
+      return await this.phenomenonRepository.remove(phenomenon);
+    } else {
+      // Return the phenomenon without actually deleting
+      return phenomenon;
+    }
   }
 }

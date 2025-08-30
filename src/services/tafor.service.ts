@@ -39,7 +39,7 @@ export class TaforService {
     }
   }
 
-  async parseAndSaveAllTafors(): Promise<Tafor[]> {
+  async parseAndSaveAllTafors(saveToDb: boolean = true): Promise<Tafor[]> {
     try {
       const parsedTafors: Tafor[] = [];
       const now = Date.now();
@@ -116,19 +116,24 @@ export class TaforService {
                 continue;
               }
 
-              try {
-                const savedTafor = await this.taforRepository.save(tafor);
-                await this.reportLogService.log({
-                  type: 'tafor',
-                  stationId: savedTafor.stationId,
-                  reportTime: savedTafor.reportTime,
-                  rawText: savedTafor.rawText,
-                  jsonData: savedTafor as any,
-                  source: 'parse',
-                });
-                parsedTafors.push(savedTafor);
-              } catch {
-                continue;
+              if (saveToDb) {
+                try {
+                  const savedTafor = await this.taforRepository.save(tafor);
+                  await this.reportLogService.log({
+                    type: 'tafor',
+                    stationId: savedTafor.stationId,
+                    reportTime: savedTafor.reportTime,
+                    rawText: savedTafor.rawText,
+                    jsonData: savedTafor as any,
+                    source: 'parse',
+                  });
+                  parsedTafors.push(savedTafor);
+                } catch {
+                  continue;
+                }
+              } else {
+                // Just add to parsed list without saving
+                parsedTafors.push(tafor);
               }
             }
           } catch {

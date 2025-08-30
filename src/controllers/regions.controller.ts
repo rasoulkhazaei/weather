@@ -6,9 +6,10 @@ import {
   Patch,
   Param,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { RegionsService } from '../services/regions.service';
-import { ApiBody, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiTags, ApiQuery } from '@nestjs/swagger';
 import { CreateRegionDto } from '../dto/create-region.dto';
 import { UpdateRegionDto } from '../dto/update-region.dto';
 
@@ -19,6 +20,12 @@ export class RegionsController {
 
   // Create a new region
   @Post()
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save region to database (default: true)',
+  })
   @ApiOperation({ summary: 'Create a new Region' })
   @ApiBody({
     type: CreateRegionDto,
@@ -37,8 +44,16 @@ export class RegionsController {
       },
     },
   })
-  async create(@Body() createRegionDto: CreateRegionDto) {
-    return this.regionsService.create(createRegionDto);
+  async create(
+    @Body() createRegionDto: CreateRegionDto,
+    @Query('saveToDb') saveToDb: string
+  ) {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.regionsService.create(createRegionDto, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave
+    };
   }
 
   // Get all regions
@@ -55,6 +70,12 @@ export class RegionsController {
 
   // Update a region by id
   @Patch(':region_id')
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save region update to database (default: true)',
+  })
   @ApiOperation({ summary: 'Update a Region' })
   @ApiParam({ name: 'region_id', example: 100 })
   @ApiBody({
@@ -66,17 +87,37 @@ export class RegionsController {
       },
     },
   })
-  update(
+  async update(
     @Param('region_id') region_id: string,
     @Body() updateRegionDto: UpdateRegionDto,
+    @Query('saveToDb') saveToDb: string
   ) {
-    return this.regionsService.update(+region_id, updateRegionDto);
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.regionsService.update(+region_id, updateRegionDto, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave
+    };
   }
 
   // Delete a region by id
   @Delete(':region_id')
-  remove(@Param('region_id') region_id: string) {
-    return this.regionsService.remove(+region_id);
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to actually delete region from database (default: true)',
+  })
+  async remove(
+    @Param('region_id') region_id: string,
+    @Query('saveToDb') saveToDb: string
+  ) {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.regionsService.remove(+region_id, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave
+    };
   }
 
   // Find all regions by region_type (from these: "پدافندی","هواشناسی","استان")

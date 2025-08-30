@@ -6,7 +6,7 @@ import { Station } from '../entities/station.entity';
 import { Repository, Between, ILike } from 'typeorm';
 import * as fs from 'fs';
 import * as path from 'path';
-import { IMetar, parseMetar as parseMetarString } from 'metar-taf-parser';
+const metarParser = require('aewx-metar-parser');
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindOptionsWhere } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -134,7 +134,7 @@ export class MetarService {
       : null;
   }
 
-  async parseAndSaveAllMetars(): Promise<Metar[]> {
+  async parseAndSaveAllMetars(saveToDb: boolean = true): Promise<Metar[]> {
     const metarsFolderPath = path.resolve(process.cwd(), 'havabin/met');
     const metarFiles = fs
       .readdirSync(metarsFolderPath)
@@ -226,39 +226,43 @@ export class MetarService {
               );
             }
             if (metarData) {
-              metarData.tafor =
-                this.findClosestTaf(
-                  metarData.stationId,
-                  reportDate.getTime() / 1000,
-                ) || 'NO DATA';
               fs.appendFileSync(
                 skipLogPath,
                 `[${new Date().toISOString()}] [SAVE] Attempting to save METAR: ${JSON.stringify(metarData)}\n`,
               );
-              try {
-                // Save to METAR table, then archive older entries for this station to metar_log
-                const savedMetar = await this.metarRepository.save(metarData);
-                // Move older METARs of this station to metar_log and keep only the latest
-                await this.archiveOldMetarsForStation(savedMetar.stationId, savedMetar.id);
-                // Log to report_log
-                await this.reportLogService.log({
-                  type: 'metar',
-                  stationId: savedMetar.stationId,
-                  reportTime: savedMetar.reportTime,
-                  rawText: savedMetar.rawText,
-                  jsonData: savedMetar as any,
-                  source: 'parse',
-                });
-                parsedMetars.push(savedMetar);
+              if (saveToDb) {
+                try {
+                  // Save to METAR table, then archive older entries for this station to metar_log
+                  const savedMetar = await this.metarRepository.save(metarData);
+                  // Move older METARs of this station to metar_log and keep only the latest
+                  await this.archiveOldMetarsForStation(savedMetar.stationId, savedMetar.id);
+                  // Log to report_log
+                  await this.reportLogService.log({
+                    type: 'metar',
+                    stationId: savedMetar.stationId,
+                    reportTime: savedMetar.reportTime,
+                    rawText: savedMetar.rawText,
+                    jsonData: savedMetar as any,
+                    source: 'parse',
+                  });
+                  parsedMetars.push(savedMetar);
+                  fs.appendFileSync(
+                    skipLogPath,
+                    `[${new Date().toISOString()}] [SAVE] Success: ${savedMetar.id}\n`,
+                  );
+                } catch (err) {
+                  fs.appendFileSync(
+                    skipLogPath,
+                    `[${new Date().toISOString()}] [ERROR] Failed to save METAR: ${err} ${JSON.stringify(metarData)}\n`,
+                  );
+                }
+              } else {
+                // Just log that we parsed but didn't save
                 fs.appendFileSync(
                   skipLogPath,
-                  `[${new Date().toISOString()}] [SAVE] Success: ${savedMetar.id}\n`,
+                  `[${new Date().toISOString()}] [PARSED] Parsed METAR but not saved to DB: ${JSON.stringify(metarData)}\n`,
                 );
-              } catch (err) {
-                fs.appendFileSync(
-                  skipLogPath,
-                  `[${new Date().toISOString()}] [ERROR] Failed to save METAR: ${err} ${JSON.stringify(metarData)}\n`,
-                );
+                parsedMetars.push(metarData as Metar);
               }
             }
           } catch (error) {
@@ -297,7 +301,6 @@ export class MetarService {
             isCAVOK: false,
             stationNameFarsi: 'unknown',
             icon: 'clear-day',
-            tafor: 'NO DATA',
             geom: 'NO DATA',
             temperature: null,
             dewpoint: null,
@@ -307,8 +310,10 @@ export class MetarService {
             visibility: null,
             pressure: null,
           };
-          await this.metarRepository.save(saveObj);
-          const logEntry = `[${new Date().toISOString()}] [METAR] Set all fields to default/null for station ${stationId} due to missing data (no METAR found)\n`;
+          if (saveToDb) {
+            await this.metarRepository.save(saveObj);
+          }
+          const logEntry = `[${new Date().toISOString()}] [METAR] ${saveToDb ? 'Set' : 'Would set'} all fields to default/null for station ${stationId} due to missing data (no METAR found)\n`;
           fs.appendFileSync(skipLogPath, logEntry);
           continue;
         }
@@ -325,7 +330,6 @@ export class MetarService {
             isCAVOK: false,
             stationNameFarsi: 'unknown',
             icon: 'clear-day',
-            tafor: 'NO DATA',
             geom: 'NO DATA',
             temperature: null,
             dewpoint: null,
@@ -335,8 +339,10 @@ export class MetarService {
             visibility: null,
             pressure: null,
           };
-          await this.metarRepository.save(saveObj);
-          const logEntry = `[${new Date().toISOString()}] [METAR] Set all fields to default/null for station ${stationId} due to missing data (older than validation + threshold)\n`;
+          if (saveToDb) {
+            await this.metarRepository.save(saveObj);
+          }
+          const logEntry = `[${new Date().toISOString()}] [METAR] ${saveToDb ? 'Set' : 'Would set'} all fields to default/null for station ${stationId} due to missing data (older than validation + threshold)\n`;
           fs.appendFileSync(skipLogPath, logEntry);
         } else if (timeSinceReport > validationTime * 1000) {
           // Waiting for threshold, log to terminal only
@@ -355,29 +361,24 @@ export class MetarService {
     timestamp: number,
   ): Promise<Partial<Metar>> {
     try {
-      const parsedMetar = parseMetarString(line) as IMetar;
+      const parsedMetar = metarParser(line);
       if (!parsedMetar) return undefined;
 
       const metar: Partial<Metar> = {
-        stationId: parsedMetar.station,
+        stationId: parsedMetar.icao,
         rawText: line,
         reportTime: new Date(timestamp * 1000),
         phenomenons: '[]',
         clouds: '[]',
         isCenter: false,
-        isCAVOK: parsedMetar.cavok || false,
-        temperature: parsedMetar.temperature || null,
-        dewpoint: parsedMetar.dewPoint === 0 ? 0 : parsedMetar.dewPoint || null,
-        windDirection: parsedMetar.wind?.degrees || null,
-        windSpeed: parsedMetar.wind?.speed || null,
-        windGust: parsedMetar.wind?.gust || null,
-        visibility: parsedMetar.visibility?.value || null,
-        pressure: parsedMetar.altimeter
-          ? parsedMetar.altimeter.value > 1000
-            ? parsedMetar.altimeter.value / 33.8639
-            : parsedMetar.altimeter.value
-          : null,
-        tafor: 'NO DATA',
+        isCAVOK: parsedMetar.flight_category === 'VFR' ? false : true,
+        temperature: parsedMetar.temperature?.celsius || null,
+        dewpoint: parsedMetar.dewpoint?.celsius || null,
+        windDirection: parsedMetar.wind?.degrees ? Math.round(parsedMetar.wind.degrees) : null,
+        windSpeed: parsedMetar.wind?.speed_kts ? Math.round(parsedMetar.wind.speed_kts) : null,
+        windGust: parsedMetar.wind?.gust_kts ? Math.round(parsedMetar.wind.gust_kts) : null,
+        visibility: parsedMetar.visibility?.meters || null,
+        pressure: parsedMetar.barometer?.mb || null,
       };
 
       try {
@@ -416,17 +417,17 @@ export class MetarService {
       }
 
       // Parse phenomena first - phenomena icons take precedence
-      if (parsedMetar.weatherConditions?.length) {
+      if (parsedMetar.conditions?.length) {
         const phenomenons = [];
-        for (const condition of parsedMetar.weatherConditions) {
-          for (const phenomenon of condition.phenomenons) {
+        for (const condition of parsedMetar.conditions) {
+          if (condition.code) {
             const phenomenonData = await this.metarRepository.query(
               `
               SELECT phid1 as id, description, description_farsi as descriptionFarsi, icon
               FROM phenomenons
               WHERE phid1 = $1
             `,
-              [phenomenon],
+              [condition.code],
             );
 
             if (phenomenonData?.length) {
@@ -444,8 +445,8 @@ export class MetarService {
       // Only set cloud-based icon if no phenomena icon was set
       if (!metar.icon && parsedMetar.clouds?.length) {
         const cloudData: CloudData[] = parsedMetar.clouds.map((cloud) => ({
-          type: cloud.quantity || '',
-          height: cloud.height || 0,
+          type: cloud.code || '',
+          height: cloud.feet || 0,
         }));
         metar.clouds = JSON.stringify(cloudData);
 
@@ -466,8 +467,8 @@ export class MetarService {
       }
 
       if (parsedMetar.wind) {
-        metar.windDirection = parsedMetar.wind.degrees;
-        metar.windSpeed = parsedMetar.wind.speed;
+        metar.windDirection = parsedMetar.wind.degrees ? Math.round(parsedMetar.wind.degrees) : null;
+        metar.windSpeed = parsedMetar.wind.speed_kts ? Math.round(parsedMetar.wind.speed_kts) : null;
       } else if (line.includes('00000KT')) {
         // Handle calm winds explicitly
         metar.windDirection = 0;
@@ -486,7 +487,6 @@ export class MetarService {
       metar.isCAVOK = metar.isCAVOK === undefined ? false : metar.isCAVOK;
       metar.stationNameFarsi = metar.stationNameFarsi || 'unknown';
       metar.icon = metar.icon || 'clear-day';
-      metar.tafor = metar.tafor || 'NO DATA';
       metar.geom = metar.geom || 'NO DATA';
       return metar;
     } catch (error) {
@@ -545,7 +545,6 @@ export class MetarService {
       isCAVOK: m.isCAVOK,
       stationNameFarsi: m.stationNameFarsi,
       icon: m.icon,
-      tafor: m.tafor,
       geom: m.geom,
       temperature: m.temperature ?? null,
       dewpoint: m.dewpoint ?? null,
@@ -603,7 +602,6 @@ export class MetarService {
         isCAVOK: m.isCAVOK,
         stationNameFarsi: m.stationNameFarsi,
         icon: m.icon,
-        tafor: m.tafor,
         geom: m.geom,
         temperature: m.temperature ?? null,
         dewpoint: m.dewpoint ?? null,
@@ -640,140 +638,6 @@ export class MetarService {
       order: { reportTime: 'DESC' },
     });
     return metar ? this.parseJsonColumns(metar) : null;
-  }
-
-  async searchMetars(criteria: {
-    stationId?: string;
-    startDate?: Date;
-    endDate?: Date;
-    temperatureMin?: number;
-    temperatureMax?: number;
-    windSpeedMin?: number;
-    windSpeedMax?: number;
-    visibilityMin?: number;
-    visibilityMax?: number;
-    pressureMin?: number;
-    pressureMax?: number;
-    isCAVOK?: boolean;
-    phenomenon?: string;
-    cloudType?: string;
-    geom?: string;
-  }): Promise<Metar[]> {
-    const where: FindOptionsWhere<Metar> = {};
-
-    if (criteria.stationId) {
-      where.stationId = criteria.stationId;
-    }
-
-    if (criteria.startDate || criteria.endDate) {
-      where.reportTime = Between(
-        criteria.startDate || new Date(0),
-        criteria.endDate || new Date(),
-      );
-    }
-
-    if (
-      criteria.temperatureMin !== undefined ||
-      criteria.temperatureMax !== undefined
-    ) {
-      where.temperature = Between(
-        criteria.temperatureMin ?? -100,
-        criteria.temperatureMax ?? 100,
-      );
-    }
-
-    if (
-      criteria.windSpeedMin !== undefined ||
-      criteria.windSpeedMax !== undefined
-    ) {
-      where.windSpeed = Between(
-        criteria.windSpeedMin ?? 0,
-        criteria.windSpeedMax ?? 1000,
-      );
-    }
-
-    if (
-      criteria.visibilityMin !== undefined ||
-      criteria.visibilityMax !== undefined
-    ) {
-      where.visibility = Between(
-        criteria.visibilityMin ?? 0,
-        criteria.visibilityMax ?? 100000,
-      );
-    }
-
-    if (
-      criteria.pressureMin !== undefined ||
-      criteria.pressureMax !== undefined
-    ) {
-      where.pressure = Between(
-        criteria.pressureMin ?? 0,
-        criteria.pressureMax ?? 10000,
-      );
-    }
-
-    if (criteria.isCAVOK !== undefined) {
-      where.isCAVOK = criteria.isCAVOK;
-    }
-
-    if (criteria.phenomenon) {
-      where.phenomenons = ILike(`%${criteria.phenomenon}%`);
-    }
-
-    if (criteria.cloudType) {
-      where.clouds = ILike(`%${criteria.cloudType}%`);
-    }
-
-    if (criteria.geom) {
-      where.geom = criteria.geom;
-    }
-
-    const results = await this.metarRepository.find({ where });
-    return results.map((metar) => this.parseJsonColumns(metar));
-  }
-
-  // Get all METARs (was MetarReportService.findAll)
-  async getAllMetars(): Promise<Metar[]> {
-    return await this.metarRepository.find();
-  }
-
-  // Get all columns list (was MetarReportService.getAllColumnsList)
-  async getAllColumnsList(): Promise<string[]> {
-    const metadata = this.metarRepository.metadata;
-    return metadata.columns.map((column) => column.propertyName);
-  }
-
-  // Find by stationId (was MetarReportService.findByStationId)
-  async findByStationId(stationId: string): Promise<Metar[]> {
-    const metars = await this.metarRepository.find({
-      where: { stationId },
-    });
-    if (!metars || metars.length === 0) {
-      throw new Error(`No METAR found for stationId: ${stationId}`);
-    }
-    return metars;
-  }
-
-  // Get column data by name (was MetarReportService.getColumnDataByName)
-  async getColumnDataByName(columnNames: string[]): Promise<any[]> {
-    if (!columnNames || columnNames.length === 0) {
-      throw new Error(`No column names specified!`);
-    }
-    const columns = await this.getAllColumnsList();
-    const invalidColumns = columnNames.filter(
-      (name) => !columns.includes(name),
-    );
-    if (invalidColumns.length > 0) {
-      throw new Error(`Invalid columns: ${invalidColumns.join(', ')}`);
-    }
-    const selectObject = columnNames.reduce(
-      (acc, columnName) => {
-        acc[columnName] = true;
-        return acc;
-      },
-      {} as Record<string, boolean>,
-    );
-    return this.metarRepository.find({ select: selectObject });
   }
 
   // Update filtered METARs based on where conditions

@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne, IsNull } from 'typeorm';
 
 @Entity('boltan')
 export class Boltan {
@@ -57,4 +57,5 @@ export class Boltan {
 
   @Column({ nullable: true })
   backupDate: Date;
+  
 }

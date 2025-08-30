@@ -19,7 +19,7 @@ export class RegionsService {
   ) {}
 
   // Create a new region
-  async create(createRegionDto: CreateRegionDto): Promise<Region> {
+  async create(createRegionDto: CreateRegionDto, saveToDb: boolean = true): Promise<Region> {
     const { uuid, ...regionData } = createRegionDto;
 
     const region = this.regionRepository.create({
@@ -85,7 +85,12 @@ export class RegionsService {
       throw new BadRequestException('ناحیه با این نام فارسی از قبل وجود دارد');
     }
     // If the inputed region is new:
-    return await this.regionRepository.save(region);
+    if (saveToDb) {
+      return await this.regionRepository.save(region);
+    } else {
+      // Return the created entity without saving
+      return region;
+    }
   }
 
   // Get all regions
@@ -108,6 +113,7 @@ export class RegionsService {
   async update(
     region_id: number,
     updateRegionDto: UpdateRegionDto,
+    saveToDb: boolean = true,
   ): Promise<Region> {
     const region = await this.regionRepository.findOne({
       where: { region_id },
@@ -130,18 +136,28 @@ export class RegionsService {
     }
 
     Object.assign(region, updateRegionDto);
-    return await this.regionRepository.save(region);
+    if (saveToDb) {
+      return await this.regionRepository.save(region);
+    } else {
+      // Return the updated entity without saving
+      return region;
+    }
   }
 
   // Delete a region by id (Soft Delete)
-  async remove(region_id: number): Promise<Region> {
+  async remove(region_id: number, saveToDb: boolean = true): Promise<Region> {
     const region = await this.regionRepository.findOne({
       where: { region_id },
     });
     if (!region) {
       throw new NotFoundException('منطقه یافت نشد');
     }
-    return await this.regionRepository.remove(region);
+    if (saveToDb) {
+      return await this.regionRepository.remove(region);
+    } else {
+      // Return the region without actually deleting
+      return region;
+    }
   }
 
   // Find all regions by region_type (from these: "پدافندی","هواشناسی","استان")

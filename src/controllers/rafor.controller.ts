@@ -1,7 +1,7 @@
 import { RaforService } from '../services/rafor.service';
 import { Rafor } from '../entities/rafor.entity';
-import { Controller, Get, Param, Post } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiTags, ApiQuery } from '@nestjs/swagger';
 
 @ApiTags('Rafor')
 @Controller('rafor')
@@ -9,9 +9,21 @@ export class RaforController {
   constructor(private readonly raforService: RaforService) {}
 
   @Get('parse')
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save parsed RAFORs to database (default: true)',
+  })
   @ApiOperation({ summary: 'Parse and save RAFOR reports' })
-  async parseRafors(): Promise<Rafor[]> {
-    return this.raforService.parseAndSaveAllRafors();
+  async parseRafors(@Query('saveToDb') saveToDb: string): Promise<any> {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.raforService.parseAndSaveAllRafors(shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave,
+      count: result.length
+    };
   }
 
   @Get('latest/:regionId')

@@ -8,6 +8,12 @@ export class ReportsGeneratorController {
   constructor(private readonly reportsGeneratorService: ReportsGeneratorService) {}
 
   @Post('generate-examples')
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save generated reports to database (default: true)',
+  })
   @ApiOperation({
     summary: 'Generate example report files',
     description: 'Run the Python script to generate sample report files for testing',
@@ -63,8 +69,14 @@ export class ReportsGeneratorController {
       region?: string;
       warnMinutes?: number;
     } = {},
+    @Query('saveToDb') saveToDb: string
   ) {
-    return this.reportsGeneratorService.generateExampleReports(options);
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.reportsGeneratorService.generateExampleReports(options, shouldSave);
+    return {
+      ...result,
+      savedToDb: shouldSave
+    };
   }
 
   @Get('generate-examples/check')

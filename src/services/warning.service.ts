@@ -97,7 +97,7 @@ export class WarningService {
     return validTime;
   }
 
-  async parseAndSaveAllWarnings(): Promise<Warning[]> {
+  async parseAndSaveAllWarnings(saveToDb: boolean = true): Promise<Warning[]> {
     const warnings: Warning[] = [];
     const now = Date.now();
 
@@ -195,39 +195,56 @@ export class WarningService {
               continue;
             }
 
-            if (existingWarning) {
-              // Update existing warning
-              existingWarning.rawText = warningContent;
-              existingWarning.validTime = validTime;
-              await this.warningRepository.save(existingWarning);
-              await this.reportLogService.log({
-                type: 'warning',
-                reportTime: existingWarning.reportTime,
-                rawText: existingWarning.rawText,
-                stationId: existingWarning.stations,
-                jsonData: existingWarning as any,
-                source: 'parse',
-              });
-              warnings.push(existingWarning);
-            } else {
-              // Create new warning
-              const warning = this.warningRepository.create({
-                reportTime,
-                stations,
-                rawText: warningContent,
-                validTime,
-              });
+            if (saveToDb) {
+              if (existingWarning) {
+                // Update existing warning
+                existingWarning.rawText = warningContent;
+                existingWarning.validTime = validTime;
+                await this.warningRepository.save(existingWarning);
+                await this.reportLogService.log({
+                  type: 'warning',
+                  reportTime: existingWarning.reportTime,
+                  rawText: existingWarning.rawText,
+                  stationId: existingWarning.stations,
+                  jsonData: existingWarning as any,
+                  source: 'parse',
+                });
+                warnings.push(existingWarning);
+              } else {
+                // Create new warning
+                const warning = this.warningRepository.create({
+                  reportTime,
+                  stations,
+                  rawText: warningContent,
+                  validTime,
+                });
 
-              await this.warningRepository.save(warning);
-              await this.reportLogService.log({
-                type: 'warning',
-                reportTime: warning.reportTime,
-                rawText: warning.rawText,
-                stationId: warning.stations,
-                jsonData: warning as any,
-                source: 'parse',
-              });
-              warnings.push(warning);
+                await this.warningRepository.save(warning);
+                await this.reportLogService.log({
+                  type: 'warning',
+                  reportTime: warning.reportTime,
+                  rawText: warning.rawText,
+                  stationId: warning.stations,
+                  jsonData: warning as any,
+                  source: 'parse',
+                });
+                warnings.push(warning);
+              }
+            } else {
+              // Just add to warnings list without saving
+              if (existingWarning) {
+                existingWarning.rawText = warningContent;
+                existingWarning.validTime = validTime;
+                warnings.push(existingWarning);
+              } else {
+                const warning = this.warningRepository.create({
+                  reportTime,
+                  stations,
+                  rawText: warningContent,
+                  validTime,
+                });
+                warnings.push(warning);
+              }
             }
           } catch (error) {
             console.error('Error processing warning block:', error);

@@ -19,66 +19,13 @@ def gen_metar(base: Path, fname: str, dd: str, hh: str, mm: str, stations: List[
         f"ZCZC 617",
         f"SAIR32 OIII {dd}{hh}{mm}",
     ]
-    
-    # Different weather conditions for variety
-    weather_conditions = [
-        # Clear conditions
-        {"visibility": "9999", "weather": "", "clouds": "SCT100", "temp": "11", "dew": "-04", "pressure": "1013"},
-        # Rain conditions
-        {"visibility": "5000", "weather": "RA", "clouds": "BKN020 OVC040", "temp": "15", "dew": "12", "pressure": "1012"},
-        # Snow conditions
-        {"visibility": "3000", "weather": "SN", "clouds": "OVC015", "temp": "-02", "dew": "-05", "pressure": "1018"},
-        # Fog conditions
-        {"visibility": "0800", "weather": "FG", "clouds": "OVC002", "temp": "08", "dew": "08", "pressure": "1015"},
-        # Thunderstorm conditions
-        {"visibility": "4000", "weather": "TSRA", "clouds": "BKN025CB OVC040", "temp": "22", "dew": "18", "pressure": "1008"},
-        # Haze conditions
-        {"visibility": "6000", "weather": "HZ", "clouds": "FEW030 SCT100", "temp": "25", "dew": "10", "pressure": "1010"},
-        # Dust conditions
-        {"visibility": "2000", "weather": "DU", "clouds": "OVC010", "temp": "30", "dew": "05", "pressure": "1014"},
-    ]
-    
     for i, st in enumerate(stations):
-        # Cycle through different weather conditions
-        condition = weather_conditions[i % len(weather_conditions)]
-        
-        # Build METAR line with weather phenomena
-        metar_line = f"METAR {st} {dd}{hh}{mm}Z"
-        
-        # Wind (varying directions and speeds)
-        wind_dirs = [290, 240, 320, 180, 90, 270, 150]
-        wind_speeds = [14, 4, 19, 8, 12, 25, 6]
-        wind_dir = wind_dirs[i % len(wind_dirs)]
-        wind_speed = wind_speeds[i % len(wind_speeds)]
-        metar_line += f" {wind_dir:03d}{wind_speed:02d}KT"
-        
-        # Visibility
-        metar_line += f" {condition['visibility']}"
-        
-        # Weather phenomena
-        if condition['weather']:
-            metar_line += f" {condition['weather']}"
-        
-        # Clouds
-        metar_line += f" {condition['clouds']}"
-        
-        # Temperature and dewpoint
-        metar_line += f" {condition['temp']}/{condition['dew']}"
-        
-        # Pressure
-        metar_line += f" Q{condition['pressure']}"
-        
-        # Special conditions
-        if "TS" in condition['weather']:
-            metar_line += " TEMPO 3000 TSRA"
-        elif condition['weather'] == "SN":
-            metar_line += " TEMPO 1500 SN"
-        elif condition['weather'] == "FG":
-            metar_line += " BECMG 9999 NSW"
-        
-        metar_line += "="
-        lines.append(metar_line)
-    
+        if i == 0:
+            lines.append(f"METAR {st} {dd}{hh}{mm}Z 29014KT 9999 SCT100 11/M04 Q1013 A2993 NOSIG=")
+        elif i == 1:
+            lines.append(f"METAR {st} {dd}{hh}{mm}Z 24004KT CAVOK 16/08 Q1015 A3000=")
+        else:
+            lines.append(f"METAR {st} {dd}{hh}{mm}Z 32019KT 9999 FEW020 18/14 Q1016 A3002=")
     lines.extend(["NNNN", ""])
     content = "\n".join(lines)
     out = base / "met" / fname

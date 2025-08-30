@@ -36,7 +36,7 @@ export class PendagService {
     newFiles.forEach((f) => this.lastProcessedFiles.add(f));
   }
 
-  async parseAndSaveAllPendags(): Promise<Pendag[]> {
+  async parseAndSaveAllPendags(saveToDb: boolean = true): Promise<Pendag[]> {
     const saved: Pendag[] = [];
     const now = Date.now();
     const folderPath = this.pendagFolder;
@@ -99,22 +99,28 @@ export class PendagService {
           otherdata: raw,
           reporttime: reportDate,
         });
-        const savedEntity = await this.pendagRepository.save(entity);
-        await this.reportLogService.log({
-          type: 'pendag',
-          stationId: savedEntity.stationId,
-          reportTime: savedEntity.reporttime,
-          rawText: savedEntity.otherdata,
-          jsonData: savedEntity as any,
-          source: 'parse',
-        });
-        saved.push(savedEntity);
+        
+        if (saveToDb) {
+          const savedEntity = await this.pendagRepository.save(entity);
+          await this.reportLogService.log({
+            type: 'pendag',
+            stationId: savedEntity.stationId,
+            reportTime: savedEntity.reporttime,
+            rawText: savedEntity.otherdata,
+            jsonData: savedEntity as any,
+            source: 'parse',
+          });
+          saved.push(savedEntity);
+        } else {
+          // Just add to list without saving
+          saved.push(entity);
+        }
       }
     }
     return saved;
   }
 
-  async create(createPendagDto: CreatePendagDto): Promise<Pendag> {
+  async create(createPendagDto: CreatePendagDto, saveToDb: boolean = true): Promise<Pendag> {
     // Fetch station data from the station table
     const station = await this.stationRepository.findOne({
       where: { station_no: parseInt(createPendagDto.stationId) },
@@ -136,7 +142,12 @@ export class PendagService {
       reporttime: createPendagDto.reporttime ? new Date(createPendagDto.reporttime) : new Date(),
     });
 
-    return await this.pendagRepository.save(pendag);
+    if (saveToDb) {
+      return await this.pendagRepository.save(pendag);
+    } else {
+      // Return the created entity without saving
+      return pendag;
+    }
   }
 
   async findAll(): Promise<Pendag[]> {
@@ -155,7 +166,7 @@ export class PendagService {
     return pendag;
   }
 
-  async update(id: number, updatePendagDto: UpdatePendagDto): Promise<Pendag> {
+  async update(id: number, updatePendagDto: UpdatePendagDto, saveToDb: boolean = true): Promise<Pendag> {
     // Fetch the existing record
     const pendag = await this.pendagRepository.findOne({
       where: { id },
@@ -184,11 +195,19 @@ export class PendagService {
 
     // Update the record
     Object.assign(pendag, updatePendagDto);
-    return await this.pendagRepository.save(pendag);
+    if (saveToDb) {
+      return await this.pendagRepository.save(pendag);
+    } else {
+      // Return the updated entity without saving
+      return pendag;
+    }
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, saveToDb: boolean = true): Promise<Pendag> {
     const pendag = await this.findOne(id);
-    await this.pendagRepository.remove(pendag);
+    if (saveToDb) {
+      await this.pendagRepository.remove(pendag);
+    }
+    return pendag;
   }
 }

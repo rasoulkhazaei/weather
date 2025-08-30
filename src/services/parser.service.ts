@@ -151,7 +151,7 @@ export class ParserService {
                 metarData.stationId,
                 reportDate.getTime() / 1000,
               );
-              metarData.tafor = closestTaf || 'NO DATA';
+              // tafor column removed from metar entity
               metarData.icon = metarData.icon || 'clear-day';
               const savedMetar = await this.metarRepository.save(metarData);
               parsedMetars.push(savedMetar);
@@ -184,7 +184,6 @@ export class ParserService {
         clouds: '[]',
         isCenter: false,
         isCAVOK: parsedMetar.cavok || false,
-        tafor: 'NO DATA',
         icon: 'clear-day',
       };
 
@@ -322,7 +321,7 @@ export class ParserService {
       metar.isCAVOK = metar.isCAVOK === undefined ? false : metar.isCAVOK;
       metar.stationNameFarsi = metar.stationNameFarsi || 'unknown';
       metar.icon = metar.icon || 'clear-day';
-      metar.tafor = metar.tafor || 'NO DATA';
+      // tafor column removed from metar entity
       metar.geom = metar.geom || 'NO DATA';
       return metar;
     } catch {

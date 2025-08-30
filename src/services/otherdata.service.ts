@@ -68,7 +68,7 @@ export class OtherDataService {
     }
   }
 
-  async parseAndSaveAllReports(): Promise<OtherData[]> {
+  async parseAndSaveAllReports(saveToDb: boolean = true): Promise<OtherData[]> {
     const savedReports: OtherData[] = [];
     const now = Date.now();
 
@@ -155,17 +155,22 @@ export class OtherDataService {
               rawText: reportContent,
             });
 
-            // Save each report individually
-            const savedReport = await this.otherDataRepository.save(report);
-            await this.reportLogService.log({
-              type: 'otherdata',
-              subtype: 'sigmet',
-              reportTime: savedReport.reportTime,
-              rawText: savedReport.rawText,
-              jsonData: savedReport as any,
-              source: 'parse',
-            });
-            savedReports.push(savedReport);
+            if (saveToDb) {
+              // Save each report individually
+              const savedReport = await this.otherDataRepository.save(report);
+              await this.reportLogService.log({
+                type: 'otherdata',
+                subtype: 'sigmet',
+                reportTime: savedReport.reportTime,
+                rawText: savedReport.rawText,
+                jsonData: savedReport as any,
+                source: 'parse',
+              });
+              savedReports.push(savedReport);
+            } else {
+              // Just add to list without saving
+              savedReports.push(report);
+            }
           } catch {
             continue;
           }
@@ -254,17 +259,22 @@ export class OtherDataService {
               rawText: reportContent,
             });
 
-            // Save each report individually
-            const savedReport = await this.otherDataRepository.save(report);
-            await this.reportLogService.log({
-              type: 'otherdata',
-              subtype: 'airmet',
-              reportTime: savedReport.reportTime,
-              rawText: savedReport.rawText,
-              jsonData: savedReport as any,
-              source: 'parse',
-            });
-            savedReports.push(savedReport);
+            if (saveToDb) {
+              // Save each report individually
+              const savedReport = await this.otherDataRepository.save(report);
+              await this.reportLogService.log({
+                type: 'otherdata',
+                subtype: 'airmet',
+                reportTime: savedReport.reportTime,
+                rawText: savedReport.rawText,
+                jsonData: savedReport as any,
+                source: 'parse',
+              });
+              savedReports.push(savedReport);
+            } else {
+              // Just add to list without saving
+              savedReports.push(report);
+            }
           } catch {
             continue;
           }

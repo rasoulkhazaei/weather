@@ -15,7 +15,7 @@ export class ReportsGeneratorService {
     stations?: string;
     region?: string;
     warnMinutes?: number;
-  } = {}) {
+  } = {}, saveToDb: boolean = true) {
     try {
       const scriptPath = path.resolve(process.cwd(), 'src', 'scripts', 'generate_example_reports.py');
       

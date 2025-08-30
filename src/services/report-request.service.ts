@@ -14,11 +14,17 @@ export class ReportRequestService {
 
   async create(
     createReportRequestDto: CreateReportRequestDto,
+    saveToDb: boolean = true,
   ): Promise<ReportRequest> {
     const reportRequest = this.reportRequestRepository.create(
       createReportRequestDto,
     );
-    return await this.reportRequestRepository.save(reportRequest);
+    if (saveToDb) {
+      return await this.reportRequestRepository.save(reportRequest);
+    } else {
+      // Return the created entity without saving
+      return reportRequest;
+    }
   }
 
   async findAll(): Promise<ReportRequest[]> {
@@ -40,15 +46,24 @@ export class ReportRequestService {
   async update(
     id: number,
     updateReportRequestDto: UpdateReportRequestDto,
+    saveToDb: boolean = true,
   ): Promise<ReportRequest> {
     const reportRequest = await this.findOne(id);
     Object.assign(reportRequest, updateReportRequestDto);
-    return await this.reportRequestRepository.save(reportRequest);
+    if (saveToDb) {
+      return await this.reportRequestRepository.save(reportRequest);
+    } else {
+      // Return the updated entity without saving
+      return reportRequest;
+    }
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, saveToDb: boolean = true): Promise<ReportRequest> {
     const reportRequest = await this.findOne(id);
-    await this.reportRequestRepository.remove(reportRequest);
+    if (saveToDb) {
+      await this.reportRequestRepository.remove(reportRequest);
+    }
+    return reportRequest;
   }
 
   async findByStatus(status: string): Promise<ReportRequest[]> {

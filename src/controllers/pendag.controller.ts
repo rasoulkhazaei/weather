@@ -7,12 +7,13 @@ import {
   Param,
   Delete,
   ParseIntPipe,
+  Query,
 } from '@nestjs/common';
 import { PendagService } from '../services/pendag.service';
 import { CreatePendagDto } from '../dto/create-pendag.dto';
 import { UpdatePendagDto } from '../dto/update-pendag.dto';
 import { Pendag } from '../entities/pendag.entity';
-import { ApiBody, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiTags, ApiQuery } from '@nestjs/swagger';
 
 @ApiTags('Pendag')
 @Controller('pendag')
@@ -20,12 +21,30 @@ export class PendagController {
   constructor(private readonly pendagService: PendagService) {}
 
   @Get('parse')
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save parsed PENDAGs to database (default: true)',
+  })
   @ApiOperation({ summary: 'Parse and save PENDAG reports from havabin/pendag' })
-  async parseAndSaveAll(): Promise<Pendag[]> {
-    return this.pendagService.parseAndSaveAllPendags();
+  async parseAndSaveAll(@Query('saveToDb') saveToDb: string): Promise<any> {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.pendagService.parseAndSaveAllPendags(shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave,
+      count: result.length
+    };
   }
 
   @Post()
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save PENDAG to database (default: true)',
+  })
   @ApiOperation({ summary: 'Create a Pendag record' })
   @ApiBody({
     type: CreatePendagDto,
@@ -43,8 +62,16 @@ export class PendagController {
       },
     },
   })
-  create(@Body() createPendagDto: CreatePendagDto): Promise<Pendag> {
-    return this.pendagService.create(createPendagDto);
+  async create(
+    @Body() createPendagDto: CreatePendagDto,
+    @Query('saveToDb') saveToDb: string
+  ): Promise<any> {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.pendagService.create(createPendagDto, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave
+    };
   }
 
   @Get()
@@ -58,6 +85,12 @@ export class PendagController {
   }
 
   @Patch(':id')
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save PENDAG update to database (default: true)',
+  })
   @ApiOperation({ summary: 'Update a Pendag record' })
   @ApiParam({ name: 'id', example: 1 })
   @ApiBody({
@@ -69,15 +102,35 @@ export class PendagController {
       },
     },
   })
-  update(
+  async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updatePendagDto: UpdatePendagDto,
-  ): Promise<Pendag> {
-    return this.pendagService.update(id, updatePendagDto);
+    @Query('saveToDb') saveToDb: string
+  ): Promise<any> {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.pendagService.update(id, updatePendagDto, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave
+    };
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.pendagService.remove(id);
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to actually delete PENDAG from database (default: true)',
+  })
+  async remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('saveToDb') saveToDb: string
+  ): Promise<any> {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.pendagService.remove(id, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave
+    };
   }
 }

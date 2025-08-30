@@ -27,6 +27,12 @@ export class ReportRequestController {
   constructor(private readonly reportRequestService: ReportRequestService) {}
 
   @Post()
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save report request to database (default: true)',
+  })
   @ApiOperation({ summary: 'Create a report request' })
   @ApiBody({
     type: CreateReportRequestDto,
@@ -44,10 +50,16 @@ export class ReportRequestController {
       },
     },
   })
-  create(
+  async create(
     @Body() createReportRequestDto: CreateReportRequestDto,
-  ): Promise<ReportRequest> {
-    return this.reportRequestService.create(createReportRequestDto);
+    @Query('saveToDb') saveToDb: string
+  ): Promise<any> {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.reportRequestService.create(createReportRequestDto, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave
+    };
   }
 
   @Get()
@@ -73,6 +85,12 @@ export class ReportRequestController {
   }
 
   @Patch(':id')
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save report request update to database (default: true)',
+  })
   @ApiOperation({ summary: 'Update a report request' })
   @ApiParam({ name: 'id', example: 1 })
   @ApiBody({
@@ -81,15 +99,35 @@ export class ReportRequestController {
       example: { summary: 'Mark as completed', value: { status: 'DONE' } },
     },
   })
-  update(
+  async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateReportRequestDto: UpdateReportRequestDto,
-  ): Promise<ReportRequest> {
-    return this.reportRequestService.update(id, updateReportRequestDto);
+    @Query('saveToDb') saveToDb: string
+  ): Promise<any> {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.reportRequestService.update(id, updateReportRequestDto, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave
+    };
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.reportRequestService.remove(id);
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to actually delete report request from database (default: true)',
+  })
+  async remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('saveToDb') saveToDb: string
+  ): Promise<any> {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.reportRequestService.remove(id, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave
+    };
   }
 }
