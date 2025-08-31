@@ -4,8 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { spawn } from 'child_process';
 import * as path from 'path';
+import { spawn } from 'child_process';
 import { Synop } from '../entities/synop.entity';
 import { Repository } from 'typeorm';
 import { FileReaderService } from './file-reader.service';
@@ -13,6 +13,7 @@ import { Station } from '../entities/station.entity';
 import { StationService } from './station.service';
 import { SynopLog } from 'src/entities/synop.log.entity';
 import { MetarFromSynop } from 'src/entities/metar.from.synop.entity';
+
 
 // For more Readablity , Numbers added for each method (also in controller file)
 @Injectable()
@@ -131,7 +132,7 @@ export class SynopService {
         'scripts',
         'decode_synop.py',
       );
-      const pythonProcess = spawn('python3', [scriptPath, synopCode]);
+      const pythonProcess = spawn('py', [scriptPath, synopCode]);
 
       let stdoutData = '';
       let stderrData = '';

@@ -46,7 +46,9 @@ export class ReportsGeneratorService {
 
   private async runPythonScript(scriptPath: string, args: string[]): Promise<string> {
     return new Promise((resolve, reject) => {
-      const pythonProcess = spawn('python3', [scriptPath, ...args], {
+      // Use 'python' for Windows, 'python3' for Unix-like systems
+      const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
+      const pythonProcess = spawn(pythonCommand, [scriptPath, ...args], {
         stdio: ['pipe', 'pipe', 'pipe'],
         cwd: process.cwd(),
       });
@@ -91,10 +93,13 @@ export class ReportsGeneratorService {
 
   async checkPythonAvailability(): Promise<boolean> {
     try {
-      await execAsync('python3 --version');
+      // Use 'python' for Windows, 'python3' for Unix-like systems
+      const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
+      await execAsync(`${pythonCommand} --version`);
       return true;
     } catch {
       try {
+        // Fallback to 'python' if the platform-specific command fails
         await execAsync('python --version');
         return true;
       } catch {
@@ -107,7 +112,9 @@ export class ReportsGeneratorService {
     const scriptPath = path.resolve(process.cwd(), 'src', 'scripts', 'generate_example_reports.py');
     
     try {
-      const { stdout } = await execAsync(`python3 "${scriptPath}" --help`);
+      // Use 'python' for Windows, 'python3' for Unix-like systems
+      const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
+      const { stdout } = await execAsync(`"${pythonCommand}" "${scriptPath}" --help`);
       return {
         scriptPath,
         help: stdout,

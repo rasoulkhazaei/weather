@@ -79,9 +79,15 @@ export class Metar {
   @ApiProperty()
   icon: string;
 
-  @Column({ name: 'geom', type: 'text' })
-  @ApiProperty({ nullable: false })
-  geom: string;
+  @Column({
+    name: 'geom',
+    type: 'geometry',
+    spatialFeatureType: 'Point',
+    srid: 4326,
+    nullable: true,
+  })
+  @ApiProperty({ nullable: true })
+  geom: any;
 
   @Column({ name: 'temperature', type: 'double precision', nullable: true })
   @ApiProperty({ nullable: true })

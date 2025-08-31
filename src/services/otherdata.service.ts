@@ -4,6 +4,7 @@ import { ReportLogService } from '../common/services/report-log.service';
 import { ValidationWindowService } from '../common/services/validation-window.service';
 import { Repository } from 'typeorm';
 import { OtherData } from '../entities/otherdata.entity';
+import { Station } from '../entities/station.entity';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -17,8 +18,10 @@ export class OtherDataService {
   constructor(
     @InjectRepository(OtherData)
     private otherDataRepository: Repository<OtherData>,
-      private readonly reportLogService: ReportLogService,
-      private readonly validationWindowService: ValidationWindowService,
+    @InjectRepository(Station)
+    private stationRepository: Repository<Station>,
+    private readonly reportLogService: ReportLogService,
+    private readonly validationWindowService: ValidationWindowService,
   ) {
     // Start the initial parsing
     this.parseAndSaveAllReports();
@@ -44,6 +47,21 @@ export class OtherDataService {
       await this.parseAndSaveAllReports();
       newFiles.forEach((file) => this.lastProcessedFiles.add(file));
     }
+  }
+
+  private extractStationId(reportContent: string): string {
+    // Extract FIR identifier from SIGMET/AIRMET reports
+    // Look for patterns like OIII, OIIX, etc.
+    // First try to find the FIR identifier in the SIGMET/AIRMET line
+    const sigmetAirmetLine = reportContent.match(/[A-Z]{4}\s+(SIGMET|AIRMET)/);
+    if (sigmetAirmetLine) {
+      const firMatch = sigmetAirmetLine[0].match(/\b[A-Z]{4}\b/);
+      if (firMatch) return firMatch[0];
+    }
+    
+    // Fallback: look for any 4-letter uppercase pattern
+    const firMatch = reportContent.match(/\b[A-Z]{4}\b/);
+    return firMatch ? firMatch[0] : 'UNKNOWN';
   }
 
   private async findUniqueReportTime(
@@ -139,6 +157,19 @@ export class OtherDataService {
               .slice(reportStartIndex, reportEndIndex + 1)
               .join('\n');
 
+            // Extract station/region identifier
+            const stationId = this.extractStationId(reportContent);
+
+            // Get station data to populate geom if stationId is found
+            let geom = null;
+            if (stationId && stationId !== 'UNKNOWN') {
+              const station = await this.stationRepository.findOne({
+                where: { station_id: stationId },
+                select: ['geom'],
+              });
+              geom = station?.geom || null;
+            }
+
             // Find a unique report time
             const reportTime = await this.findUniqueReportTime(
               'sigmet',
@@ -153,6 +184,8 @@ export class OtherDataService {
               type: 'sigmet',
               reportTime,
               rawText: reportContent,
+              stationId,
+              geom,
             });
 
             if (saveToDb) {
@@ -243,6 +276,19 @@ export class OtherDataService {
               .slice(reportStartIndex, reportEndIndex + 1)
               .join('\n');
 
+            // Extract station/region identifier
+            const stationId = this.extractStationId(reportContent);
+
+            // Get station data to populate geom if stationId is found
+            let geom = null;
+            if (stationId && stationId !== 'UNKNOWN') {
+              const station = await this.stationRepository.findOne({
+                where: { station_id: stationId },
+                select: ['geom'],
+              });
+              geom = station?.geom || null;
+            }
+
             // Find a unique report time
             const reportTime = await this.findUniqueReportTime(
               'airmet',
@@ -257,6 +303,8 @@ export class OtherDataService {
               type: 'airmet',
               reportTime,
               rawText: reportContent,
+              stationId,
+              geom,
             });
 
             if (saveToDb) {

@@ -15,7 +15,13 @@ export class Tafor {
   @ApiProperty()
   rawText: string;
 
-  @Column({ name: 'geom', type: 'text', nullable: true })
+  @Column({
+    name: 'geom',
+    type: 'geometry',
+    spatialFeatureType: 'Point',
+    srid: 4326,
+    nullable: true,
+  })
   @ApiProperty({ nullable: true })
-  geom: string | null;
+  geom: any;
 }

@@ -4,6 +4,7 @@ import { ReportLogService } from '../common/services/report-log.service';
 import { ValidationWindowService } from '../common/services/validation-window.service';
 import { Repository } from 'typeorm';
 import { Tafor } from '../entities/tafor.entity';
+import { Station } from '../entities/station.entity';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -16,8 +17,10 @@ export class TaforService {
   constructor(
     @InjectRepository(Tafor)
     private taforRepository: Repository<Tafor>,
-      private readonly reportLogService: ReportLogService,
-      private readonly validationWindowService: ValidationWindowService,
+    @InjectRepository(Station)
+    private stationRepository: Repository<Station>,
+    private readonly reportLogService: ReportLogService,
+    private readonly validationWindowService: ValidationWindowService,
   ) {
     // Start the initial parsing
     this.parseAndSaveAllTafors();
@@ -107,10 +110,17 @@ export class TaforService {
                 .slice(reportStartIndex, reportEndIndex + 1)
                 .join('\n');
 
+              // Get station data to populate geom
+              const station = await this.stationRepository.findOne({
+                where: { station_id: stationId },
+                select: ['geom'],
+              });
+
               const tafor = new Tafor();
               tafor.stationId = stationId;
               tafor.reportTime = reportDate;
               tafor.rawText = report;
+              tafor.geom = station?.geom || null;
 
               if (!this.validationWindowService.shouldAccept('tafor', reportDate, now)) {
                 continue;
