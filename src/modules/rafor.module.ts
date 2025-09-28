@@ -3,11 +3,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Rafor } from '../entities/rafor.entity';
 import { RaforService } from '../services/rafor.service';
 import { RaforController } from '../controllers/rafor.controller';
+import { ReportLogModule } from './report-log.module';
+import { ValidationWindowModule } from './validation-window.module';
 
 @Module({
-    imports: [TypeOrmModule.forFeature([Rafor])],
-    providers: [RaforService],
-    controllers: [RaforController],
-    exports: [RaforService],
+  imports: [TypeOrmModule.forFeature([Rafor]), ReportLogModule, ValidationWindowModule],
+  providers: [RaforService],
+  controllers: [RaforController],
+  exports: [RaforService],
 })
-export class RaforModule {} 
+export class RaforModule {}

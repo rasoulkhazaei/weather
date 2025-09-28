@@ -2,8 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const version = require('./../package.json').version;
+const version = '0.0.1'; // Hardcoded version temporarily
 
 export function setupSwagger(
   app: INestApplication,

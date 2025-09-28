@@ -8,10 +8,17 @@ import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { LoggerService } from '../services/logger.service';
 import { LogTypes } from '../types/logger';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { RequestLog } from '../../entities/request-log.entity';
 
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
-  constructor(private loggerService: LoggerService) {}
+  constructor(
+    private loggerService: LoggerService,
+    @InjectRepository(RequestLog)
+    private readonly requestLogRepository: Repository<RequestLog>,
+  ) {}
 
   intercept(context: ExecutionContext, call$: CallHandler): Observable<any> {
     const req = context.switchToHttp().getRequest();
@@ -20,7 +27,7 @@ export class LoggingInterceptor implements NestInterceptor {
 
     return call$.handle().pipe(
       tap({
-        next: (body) => {
+        next: async (body) => {
           // Safely handle response body to avoid circular references
           const safeResponseBody =
             typeof body === 'object' && body !== null
@@ -32,11 +39,47 @@ export class LoggingInterceptor implements NestInterceptor {
             JSON.stringify(safeResponseBody)?.length > 10000
               ? 'response is too large'
               : safeResponseBody;
-
           this.loggerService.logResponse(ctx, dataForLog, res);
+
+          // Persist to DB
+          const logEntity = this.requestLogRepository.create({
+            method: req.method,
+            url: req.originalUrl || req.url,
+            statusCode: res.statusCode,
+            requestHeaders: req.headers ?? null,
+            requestBody: req.body ?? null,
+            responseBody: dataForLog ?? null,
+            user: req.user
+              ? String(req.user?.id || req.user?.username || req.user)
+              : null,
+            msgId: ctx?.msgId || null,
+          });
+          try {
+            await this.requestLogRepository.save(logEntity);
+          } catch {
+            // ignore db log failures
+          }
         },
-        error: (error) => {
+        error: async (error) => {
           this.loggerService.logHttpError(ctx, error);
+          // Persist to DB on error as well
+          const logEntity = this.requestLogRepository.create({
+            method: req.method,
+            url: req.originalUrl || req.url,
+            statusCode: error?.status || res.statusCode || 500,
+            requestHeaders: req.headers ?? null,
+            requestBody: req.body ?? null,
+            responseBody: { error: String(error?.message || error) },
+            user: req.user
+              ? String(req.user?.id || req.user?.username || req.user)
+              : null,
+            msgId: ctx?.msgId || null,
+          });
+          try {
+            await this.requestLogRepository.save(logEntity);
+          } catch {
+            // ignore db log failures
+          }
         },
       }),
     );

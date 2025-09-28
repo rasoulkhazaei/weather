@@ -18,10 +18,10 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "import-phenomenons": "ts-node src/scripts/import-phenomenons.ts",
     "typeorm": "ts-node -r tsconfig-paths/register ./data-source.ts",
-    "migration:generate": "ts-node ./node_modules/typeorm/cli.js migration:generate -d ./data-source.ts src/migrations/GeneratedMigration",
-    "migration:run": "ts-node ./node_modules/typeorm/cli.js migration:run -d ./data-source.ts"
+    "migration:run": "ts-node ./node_modules/typeorm/cli.js migration:run -d ./data-source.ts",
+    "import-phenomenons": "ts-node src/scripts/import-phenomenons.ts",
+    "migration:generate": "ts-node ./node_modules/typeorm/cli.js migration:generate -d ./data-source.ts src/migrations/GeneratedMigration"
   },
   "dependencies": {
     "@nestjs/axios": "^4.0.0",
@@ -42,6 +42,7 @@
     "cloud-config-client": "^1.6.2",
     "csv-parse": "^5.6.0",
     "geojson": "^0.5.0",
+    "geojson-validation": "^1.0.2",
     "json2csv": "^6.0.0-alpha.2",
     "metar": "^1.0.0",
     "metar-decoder": "^1.0.3",

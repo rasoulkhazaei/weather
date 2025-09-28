@@ -2,7 +2,8 @@
 /dist
 /node_modules
 /build
-
+/havabin
+.cursorignore
 # Logs
 logs
 *.log
@@ -34,7 +35,8 @@ lerna-debug.log*
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
-
+/.vscode
+/.qodo
 # dotenv environment variable files
 #.env
 #.env.development.local

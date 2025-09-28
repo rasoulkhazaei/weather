@@ -8,31 +8,31 @@ export class Station {
   station_no: number;
 
   // Station ID
-  @Column({ unique: true })
+  @Column({ unique: true, nullable: true })
   station_id: string;
 
   // Station Name(English)
-  @Column()
+  @Column({ nullable: true })
   station_name: string;
 
   // Station Name(Farsi)
-  @Column()
+  @Column({ nullable: true })
   station_name_farsi: string;
 
   // Province ID
-  @Column()
+  @Column({ nullable: true })
   province_id: string;
 
   // Is the Station Center of State?
-  @Column()
+  @Column({ nullable: true })
   is_center: boolean;
 
   // Latitude of Station
-  @Column({ type: 'double precision' })
+  @Column({ type: 'double precision', nullable: true })
   lat: number;
 
   // Longitude of Station
-  @Column({ type: 'double precision' })
+  @Column({ type: 'double precision', nullable: true })
   lon: number;
 
   @Column({

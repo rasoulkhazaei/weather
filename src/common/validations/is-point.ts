@@ -1,17 +1,17 @@
 import {
-  ValidationArguments,
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const geoJsonValidation = require('geojson-validation');
+
+import * as geoJsonValidation from 'geojson-validation';
+
+// Type declarations for geojson-validation functions
+const isLineString = (geoJsonValidation as any).isLineString;
+const isPoint = (geoJsonValidation as any).isPoint;
 
 @ValidatorConstraint({ name: 'IsPoint' })
 export class IsPoint implements ValidatorConstraintInterface {
-  validate(
-    value: any,
-    validationArguments?: ValidationArguments,
-  ): Promise<boolean> | boolean {
-    return geoJsonValidation.isPoint(value);
+  validate(value: any): Promise<boolean> | boolean {
+    return isPoint(value);
   }
 }

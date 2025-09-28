@@ -1,4 +1,5 @@
 import { Column, Entity, PrimaryColumn, Point, Timestamp } from 'typeorm';
+// this is metar entity
 
 @Entity({ name: 'report' })
 export class Report {
