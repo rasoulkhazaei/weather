@@ -4,8 +4,10 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  Any,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
+import { Point } from 'geojson';
 
 @Entity('metar')
 export class Metar {
@@ -22,8 +24,8 @@ export class Metar {
   @ApiProperty({ nullable: false })
   stationId: string;
 
-  @Column({ name: 'rawText', type: 'text', nullable: false, default: '' })
-  @ApiProperty({ nullable: false })
+  @Column({ name: 'rawText', type: 'text', nullable: true, default: '' })
+  @ApiProperty({ nullable: true })
   rawText: string;
 
   @Column({ name: 'reportTime', type: 'timestamp', nullable: true })
@@ -33,7 +35,7 @@ export class Metar {
   @Column({
     name: 'phenomenons',
     type: 'jsonb',
-    nullable: false,
+    nullable: true,
     default: () => "'[]'::jsonb",
   })
   @ApiProperty({ type: String })
@@ -42,11 +44,11 @@ export class Metar {
   @Column({
     name: 'clouds',
     type: 'jsonb',
-    nullable: false,
+    nullable: true,
     default: () => "'[]'::jsonb",
   })
-  @ApiProperty({ type: String })
-  clouds: string;
+  @ApiProperty()
+  clouds: string | Record<string, any> | any[];
 
   @Column({
     name: 'isCenter',
@@ -57,7 +59,7 @@ export class Metar {
   @ApiProperty()
   isCenter: boolean;
 
-  @Column({ name: 'isCAVOK', type: 'boolean', nullable: false, default: false })
+  @Column({ name: 'isCAVOK', type: 'boolean', nullable: true, default: false })
   @ApiProperty()
   isCAVOK: boolean;
 
@@ -73,7 +75,7 @@ export class Metar {
   @Column({
     name: 'icon',
     type: 'varchar',
-    nullable: false,
+    nullable: true,
     default: 'clear-day',
   })
   @ApiProperty()
@@ -82,15 +84,21 @@ export class Metar {
   @Column({
     name: 'tafor',
     type: 'varchar',
-    nullable: false,
+    nullable: true,
     default: 'NO DATA',
   })
   @ApiProperty()
   tafor: string;
 
-  @Column({ name: 'geom', type: 'text' })
-  @ApiProperty({ nullable: false })
-  geom: string;
+  @Column({
+    name: 'geom',
+    type: 'geometry',
+    spatialFeatureType: 'Point',
+    srid: 4326,
+    nullable: true,
+  })
+  @ApiProperty({ nullable: true })
+  geom: Point;
 
   @Column({ name: 'temperature', type: 'double precision', nullable: true })
   @ApiProperty({ nullable: true })
@@ -123,16 +131,18 @@ export class Metar {
   @CreateDateColumn({
     name: 'createdAt',
     type: 'timestamp',
+    nullable: true,
     default: () => 'CURRENT_TIMESTAMP',
   })
-  @ApiProperty()
+  @ApiProperty({ nullable: true })
   createdAt: Date;
 
   @UpdateDateColumn({
     name: 'updatedAt',
     type: 'timestamp',
+    nullable: true,
     default: () => 'CURRENT_TIMESTAMP',
   })
-  @ApiProperty()
+  @ApiProperty({ nullable: true })
   updatedAt: Date;
 }

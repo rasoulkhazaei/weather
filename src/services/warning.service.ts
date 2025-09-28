@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ReportLogService } from '../common/services/report-log.service';
+import { ValidationWindowService } from '../common/services/validation-window.service';
 import { Repository } from 'typeorm';
 import { Warning } from '../entities/warning.entity';
 import * as fs from 'fs';
@@ -14,6 +16,8 @@ export class WarningService {
   constructor(
     @InjectRepository(Warning)
     private warningRepository: Repository<Warning>,
+      private readonly reportLogService: ReportLogService,
+      private readonly validationWindowService: ValidationWindowService,
   ) {
     // Start the initial parsing
     this.parseAndSaveAllWarnings();
@@ -36,34 +40,41 @@ export class WarningService {
     }
   }
 
-  private parseStations(overLines: string[]): string {
-    // Get only the last OVER line
-    const lastOverLine = overLines[overLines.length - 1];
-
-    // Split the line by "OVER" to get all OVER statements
-    const parts = lastOverLine.split('OVER');
-    // Skip the first part (before any OVER)
-    const stationsPart = parts.slice(1)[0].trim();
-
-    // Split by commas and handle "AND" cases
-    const allStations = stationsPart.split(',').flatMap((stationPart) => {
-      // If the part contains "AND", split it and take both parts
-      if (stationPart.includes('AND')) {
-        return stationPart.split('AND').map((p) => p.trim());
+  private parseStations(warningLines: string[]): string {
+    // Look for station IDs in the warning lines
+    // Station IDs can be either 4-letter ICAO codes (like OIII, OISL) or numeric IDs (like 40706, 40707)
+    const stationIds: string[] = [];
+    
+    for (const line of warningLines) {
+      // Look for 4-letter ICAO codes (uppercase letters)
+      const icaoMatches = line.match(/\b[A-Z]{4}\b/g);
+      if (icaoMatches) {
+        stationIds.push(...icaoMatches);
       }
-      return stationPart.trim();
-    });
-
-    // Filter out empty strings and "AND", remove = signs, and remove duplicates
-    const uniqueStations = [
-      ...new Set(
-        allStations
-          .filter((station) => station && station !== 'AND')
-          .map((station) => station.replace('=', '').trim()),
-      ),
-    ];
-
-    // Join all stations with commas
+      
+      // Look for numeric station IDs (5-digit numbers)
+      const numericMatches = line.match(/\b\d{5}\b/g);
+      if (numericMatches) {
+        stationIds.push(...numericMatches);
+      }
+    }
+    
+    // Remove duplicates and filter out common non-station words
+    const commonWords = ['ZCZC', 'WOIR', 'OIIX', 'WARNING', 'VALID', 'TEHRAN', 'FIR', 'SFC', 'WSPD', 'MAX', 'OBS', 'FCST', 'NNNN', 'OVER'];
+    const uniqueStations = [...new Set(stationIds)]
+      .filter(station => !commonWords.includes(station))
+      .filter(station => 
+        // Accept 4-letter ICAO codes
+        (station.length === 4 && /^[A-Z]{4}$/.test(station)) ||
+        // Accept 5-digit numeric codes
+        (station.length === 5 && /^\d{5}$/.test(station))
+      );
+    
+    // If no valid stations found, return empty string
+    if (uniqueStations.length === 0) {
+      return '';
+    }
+    
     return uniqueStations.join(',');
   }
 
@@ -88,6 +99,7 @@ export class WarningService {
 
   async parseAndSaveAllWarnings(): Promise<Warning[]> {
     const warnings: Warning[] = [];
+    const now = Date.now();
 
     try {
       const files = fs.readdirSync(this.warningFolder);
@@ -136,18 +148,17 @@ export class WarningService {
             const month = file.substring(2, 4);
 
             const reportTime = new Date(
-              parseInt(year),
-              parseInt(month) - 1,
-              parseInt(day),
-              parseInt(hour),
-              parseInt(minute),
+              Date.UTC(
+                parseInt(year),
+                parseInt(month) - 1,
+                parseInt(day),
+                parseInt(hour),
+                parseInt(minute),
+              ),
             );
 
-            // Find all OVER lines to get stations
-            const overLines = lines.filter((line) => line.includes('OVER'));
-            if (overLines.length === 0) continue;
-
-            const stations = this.parseStations(overLines);
+            // Parse station IDs from all warning lines
+            const stations = this.parseStations(lines);
             if (!stations) continue;
 
             // Find the VALID line to get valid time
@@ -180,11 +191,23 @@ export class WarningService {
               },
             });
 
+            if (!this.validationWindowService.shouldAccept('warning', reportTime, now)) {
+              continue;
+            }
+
             if (existingWarning) {
               // Update existing warning
               existingWarning.rawText = warningContent;
               existingWarning.validTime = validTime;
               await this.warningRepository.save(existingWarning);
+              await this.reportLogService.log({
+                type: 'warning',
+                reportTime: existingWarning.reportTime,
+                rawText: existingWarning.rawText,
+                stationId: existingWarning.stations,
+                jsonData: existingWarning as any,
+                source: 'parse',
+              });
               warnings.push(existingWarning);
             } else {
               // Create new warning
@@ -196,6 +219,14 @@ export class WarningService {
               });
 
               await this.warningRepository.save(warning);
+              await this.reportLogService.log({
+                type: 'warning',
+                reportTime: warning.reportTime,
+                rawText: warning.rawText,
+                stationId: warning.stations,
+                jsonData: warning as any,
+                source: 'parse',
+              });
               warnings.push(warning);
             }
           } catch (error) {

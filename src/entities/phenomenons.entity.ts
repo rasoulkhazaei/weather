@@ -1,17 +1,17 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-@Entity({ name: 'phenomenons' })
+@Entity({ name: 'phenomenons', synchronize: false })
 export class Phenomenons {
   // id primary key
   @PrimaryColumn()
   id: number;
 
   // phid1
-  @Column({ nullable: false, unique: true })
+  @Column({ nullable: false })
   phid1: string;
 
   // phid2
-  @Column({ nullable: false, unique: true })
+  @Column({ nullable: false })
   phid2: string;
 
   // description

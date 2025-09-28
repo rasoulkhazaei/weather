@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { SynopService } from 'src/services/synop.service'; // آدرسش رو درست کن اگر لازم بود
+import { SynopService } from 'src/services/synop.service';
 
 @Injectable()
 export class FileReaderService implements OnModuleInit, OnModuleDestroy {
@@ -31,8 +31,8 @@ export class FileReaderService implements OnModuleInit, OnModuleDestroy {
     this.checkForNewFiles(); // Run once immediately
     this.fileCheckInterval = setInterval(
       () => this.checkForNewFiles(),
-      3 * 3600 * 1000, // 3 Hours
-      // 10 * 1000, // 10 second
+      60 * 1000,
+      // 3 * 3600 * 1000, // 3 Hours
     );
   }
 

@@ -11,12 +11,22 @@ import { GeojsonService } from '../services/geojson.service';
 import * as path from 'path';
 import * as fs from 'fs';
 import { v4 as uuidv4 } from 'uuid';
+import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 
+@ApiTags('GeoJSON')
 @Controller('geojson')
 export class GeojsonController {
   constructor(private readonly uploadService: GeojsonService) {}
 
   @Post()
+  @ApiOperation({ summary: 'Upload a GeoJSON file' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(), // استفاده از حافظه به‌جای دیسک

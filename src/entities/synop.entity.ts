@@ -1,4 +1,4 @@
-import { Entity, PrimaryColumn, Column } from 'typeorm';
+import { Entity, PrimaryColumn, Column, Timestamp } from 'typeorm';
 import { Point } from 'geojson';
 
 @Entity('synop')
@@ -7,11 +7,11 @@ export class Synop {
   station_id: number;
 
   // From Station Table
-  @Column()
+  @Column({ nullable: true })
   station_name: string;
-  @Column()
+  @Column({ nullable: true })
   station_name_farsi: string;
-  @Column()
+  @Column({ nullable: true })
   is_center: boolean;
   @Column({
     name: 'geom',
@@ -36,16 +36,13 @@ export class Synop {
   lowest_cloud_base_max: number;
 
   @Column({ nullable: true })
-  lowest_cloud_base_quantifier: string;
-
-  @Column({ type: 'int', nullable: true })
-  lowest_cloud_base_code: number;
+  lowest_cloud_base_code: string;
 
   @Column({ type: 'int', nullable: true })
   visibility: number;
 
-  @Column({ type: 'int', nullable: true })
-  cloud_cover: number;
+  @Column({ nullable: true })
+  cloud_cover: string;
 
   @Column({ type: 'int', nullable: true })
   surface_wind_direction: number;
@@ -82,4 +79,10 @@ export class Synop {
 
   @Column({ type: 'int', nullable: true })
   precipitation_24h_time_before_obs: number;
+
+  @Column({ nullable: true })
+  raw_code: string;
+
+  @Column({ nullable: true })
+  raw_text: string;
 }
