@@ -25,7 +25,7 @@ export class MetarService {
   private lastProcessedFiles: Set<string> = new Set();
   constructor(
     @InjectRepository(Metar)
-    private metarRepository: Repository<Metar>,
+    public metarRepository: Repository<Metar>,
     @InjectRepository(MetarLog)
     private metarLogRepository: Repository<MetarLog>,
     @InjectRepository(Station)
@@ -301,7 +301,7 @@ export class MetarService {
             isCAVOK: false,
             stationNameFarsi: 'unknown',
             icon: 'clear-day',
-            geom: 'NO DATA',
+            geom: null,
             temperature: null,
             dewpoint: null,
             windDirection: null,
@@ -330,7 +330,7 @@ export class MetarService {
             isCAVOK: false,
             stationNameFarsi: 'unknown',
             icon: 'clear-day',
-            geom: 'NO DATA',
+            geom: null,
             temperature: null,
             dewpoint: null,
             windDirection: null,
@@ -382,27 +382,28 @@ export class MetarService {
       };
 
       try {
+        console.log("before query")
         const stationData = await this.metarRepository.query(
           `
-          SELECT 
-            CASE 
-              WHEN ST_X(geom) = -999 AND ST_Y(geom) = -999 THEN 'NO DATA'
-              ELSE encode(ST_AsEWKB(geom), 'hex')
-            END as geom,
-            is_center,
-            station_name_farsi
-          FROM station
-          WHERE station_id = $1
+            SELECT 
+              CASE 
+                WHEN ST_X(geom) = -999 AND ST_Y(geom) = -999 THEN 'NO DATA'
+                ELSE ST_AsGeoJSON(geom)::text
+              END as geom,
+              is_center,
+              station_name_farsi
+            FROM station
+            WHERE station_id = $1;
         `,
           [metar.stationId],
         );
-
+        console.log("stationData[0].geom ", stationData )
         if (stationData?.length) {
-          metar.geom = stationData[0].geom;
+          metar.geom =  JSON.parse(stationData[0].geom);
           metar.isCenter = Boolean(stationData[0].is_center);
           metar.stationNameFarsi = stationData[0].station_name_farsi;
         } else {
-          metar.geom = 'NO DATA';
+          metar.geom = null;
           metar.isCenter = false;
           metar.stationNameFarsi = 'unknown';
         }
@@ -411,7 +412,7 @@ export class MetarService {
           `Error fetching station data for ${metar.stationId}:`,
           error,
         );
-        metar.geom = 'NO DATA';
+        metar.geom = null;
         metar.isCenter = false;
         metar.stationNameFarsi = 'unknown';
       }
@@ -487,7 +488,7 @@ export class MetarService {
       metar.isCAVOK = metar.isCAVOK === undefined ? false : metar.isCAVOK;
       metar.stationNameFarsi = metar.stationNameFarsi || 'unknown';
       metar.icon = metar.icon || 'clear-day';
-      metar.geom = metar.geom || 'NO DATA';
+      metar.geom = metar.geom || null;
       return metar;
     } catch (error) {
       console.error('Error parsing METAR line:', error);

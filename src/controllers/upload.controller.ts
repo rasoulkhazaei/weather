@@ -43,18 +43,16 @@ export class UploadController {
     const now = Math.floor(Date.now() / 1000);
     const saved = [];
     
-    for (const line of lines) {
-      const parsed = await this.metarService.parseMetarLine(line.trim(), now);
-      if (parsed) {
-        if (shouldSave) {
-          saved.push(
-            await (this as any).metarService['metarRepository'].save(parsed),
-          );
-        } else {
-          saved.push(parsed);
-        }
-      }
+for (const line of lines) {
+  const parsed = await this.metarService.parseMetarLine(line.trim(), now);
+  if (parsed) {
+   if (shouldSave) {
+      saved.push(await this.metarService.metarRepository.save(parsed));
+    } else {
+      saved.push(parsed);
     }
+  }
+}
     
     return {
       data: saved,
