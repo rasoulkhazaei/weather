@@ -12,6 +12,7 @@ import { StationService } from '../services/station.service';
 import { CreateStationDto } from '../dto/create-station.dto';
 import { UpdateStationDto } from '../dto/update-station.dto';
 import { ApiBody, ApiOperation, ApiParam, ApiTags, ApiQuery } from '@nestjs/swagger';
+import { BulkCreateStationsDto } from '../dto/bulk-create-stations.dto';
 
 @ApiTags('Station')
 @Controller('stations')
@@ -51,6 +52,59 @@ export class StationController {
     return {
       data: result,
       savedToDb: shouldSave
+    };
+  }
+
+  // Create multiple stations
+  @Post('bulk')
+  @ApiQuery({
+    name: 'saveToDb',
+    required: false,
+    type: Boolean,
+    description: 'Whether to save stations to database (default: true)',
+  })
+  @ApiOperation({ summary: 'Create multiple stations' })
+  @ApiBody({
+    type: BulkCreateStationsDto,
+    examples: {
+      example: {
+        summary: 'Valid bulk stations example',
+        value: {
+          items: [
+            {
+              station_no: 12345,
+              station_id: 'THR',
+              station_name: 'Tehran-Mehrabad',
+              station_name_farsi: 'تهران-مهرآباد',
+              province_id: 1,
+              is_center: true,
+              lat: 35.689,
+              lon: 51.314,
+            },
+            {
+              station_no: 54321,
+              station_id: 'ISF',
+              station_name: 'Isfahan',
+              station_name_farsi: 'اصفهان',
+              province_id: 2,
+              is_center: false,
+              lat: 32.654,
+              lon: 51.668,
+            },
+          ],
+        },
+      },
+    },
+  })
+  async createBulk(
+    @Body() dto: BulkCreateStationsDto,
+    @Query('saveToDb') saveToDb: string
+  ) {
+    const shouldSave = saveToDb === undefined ? true : saveToDb === 'true';
+    const result = await this.stationService.createMany(dto.items, shouldSave);
+    return {
+      data: result,
+      savedToDb: shouldSave,
     };
   }
 

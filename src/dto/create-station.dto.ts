@@ -6,6 +6,7 @@ import {
   Min,
   Max,
   IsNotEmpty,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateStationDto {
@@ -27,26 +28,24 @@ export class CreateStationDto {
   // Station Name(English)
   @IsNotEmpty({ message: 'لطفا نام انگلیسی ایستگاه را وارد نمایید' })
   @IsString()
-  @Matches(/^[A-Za-z ]+$/, {
-    message: 'لطفا نام ایستگاه را فقط با حروف انگلیسی وارد کنید',
-  })
+  // @Matches(/^[A-Za-z ]+$/, {
+  //   message: 'لطفا نام ایستگاه را فقط با حروف انگلیسی وارد کنید',
+  // })
   station_name: string;
 
   // Station Name(Farsi)
   @IsNotEmpty({ message: 'لطفا نام فارسی ایستگاه را وارد نمایید' })
   @IsString()
-  @Matches(/^[\u0600-\u06FF\s\u200C]+$/, {
-    message: 'لطفا نام ایستگاه را به زبان فارسی وارد کنید',
-  })
+  // @Matches(/^[\u0600-\u06FF\s\u200C]+$/, {
+  //   message: 'لطفا نام ایستگاه را به زبان فارسی وارد کنید',
+  // })
   station_name_farsi: string;
 
-  // Province ID
+  // Province ID (required only if station is not a center)
+  @ValidateIf((o) => o.is_center === false)
   @IsNotEmpty({ message: 'لطفا شناسه استان را وارد نمایید' })
-  @IsString()
-  @Matches(/^[A-Za-z ]+$/, {
-    message: 'لطفا شناسه استان را فقط با حروف انگلیسی وارد کنید',
-  })
-  province_id: string;
+  @IsNumber({}, { message: 'شناسه استان باید عدد باشد' })
+  province_id: number;
 
   // Aya in station markaz ostan ast?
   @IsNotEmpty({ message: 'لطفا وضعیت مرکزیت ایستگاه را وارد نمایید' })

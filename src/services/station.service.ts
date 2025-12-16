@@ -50,6 +50,11 @@ export class StationService {
     }
   }
 
+  // Create many stations
+  async createMany(dtos: CreateStationDto[], saveToDb = true) {
+    return Promise.all(dtos.map((dto) => this.create(dto, saveToDb)));
+  }
+
   // Get all stations
   async findAll(): Promise<Station[]> {
     return await this.stationRepository.find();

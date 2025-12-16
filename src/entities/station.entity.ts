@@ -20,8 +20,8 @@ export class Station {
   station_name_farsi: string;
 
   // Province ID
-  @Column({ nullable: true })
-  province_id: string;
+  @Column({ type: 'int', nullable: true })
+  province_id: number;
 
   // Is the Station Center of State?
   @Column({ nullable: true })
